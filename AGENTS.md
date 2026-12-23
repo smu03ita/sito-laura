@@ -95,6 +95,7 @@ git push origin main          # Cloudflare pubblica da solo in circa un minuto
 Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 
 - Per ogni comportamento nuovo del bot aggiungi un caso in `test/prova.mjs`, compresi i modi spontanei di scriverlo ("Sì cambia…", "il mio numero è…").
+- Dopo ogni modifica a `public/sito.css` o `public/sito.js` aggiorna `VERSIONE` in `src/pagina.js` (il test dice il valore): senza, i telefoni possono usare la grafica vecchia con la pagina nuova.
 - Per vedere il sito in locale: `npx wrangler dev`. Il binding `AI` richiede l'accesso a Cloudflare; senza, usa una copia temporanea della configurazione senza la riga `"ai"`.
 - Il nome in `wrangler.jsonc` deve restare `sito-laura`, come il progetto su Cloudflare.
 - Log: Cloudflare > sito-laura > Observability.

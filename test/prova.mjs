@@ -192,4 +192,7 @@ assert.equal(await (await app.fetch(new Request(B + '/whatsapp?hub.mode=subscrib
 assert.equal((await app.fetch(new Request(B + '/collega?c=NO'), env, {})).status, 404);
 h = await (await app.fetch(new Request(B + '/collega?c=ABCDEFGH'), env, {})).text(); assert.match(h, /t\.me\/prova_bot\?start=ABCDEFGH/); assert.ok(!h.includes(SEG)); assert.equal(inviati.at(-1).secret_token, SEG);
 await app.scheduled({}, env);
+{ const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { VERSIONE } = await import('../src/pagina.js');
+  const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));
+  const v = h.digest('hex').slice(0, 8); assert.equal(VERSIONE, v, `sito.css o sito.js sono cambiati: in src/pagina.js metti VERSIONE = '${v}'`); }
 console.log('Tutto bene.');
