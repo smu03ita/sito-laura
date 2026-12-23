@@ -121,3 +121,7 @@ dialog{max-height:calc(100dvh - 24px)}dialog[open]{display:flex;flex-direction:c
 .d #dw .b{width:100%}
 }
 @media(max-width:620px),(max-height:560px){.d #dw{position:sticky;bottom:0;background:var(--bg);padding-top:8px}}
+/* Nota piccola, subito sotto la foto */
+.d .note{font-size:12px;line-height:1.35;padding:6px 18px 0;color:var(--soft)}
+@media(min-width:621px){.d{grid-template-rows:1fr auto}.d>.note{grid-column:1;grid-row:2;padding:7px 14px 9px}.d>div:not(.gal){grid-column:2;grid-row:1/3}}
+@media(max-width:620px){.d>.note{flex:none}.d>.note:not([hidden])+div{padding-top:8px}}

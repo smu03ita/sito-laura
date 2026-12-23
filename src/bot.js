@@ -152,6 +152,8 @@ async function comando({ env, m, di, base, sito }) {
   if (/^(aiuto|help)$/.test(p)) return await di(AIUTO), true;
   if (/^(lista|prodotti|i miei lavori)$|\bmiei prodotti\b/.test(p)) return await lista(env, di, 0), true;
   if (/\bprimo piano\b|\bin evidenza\b|^vetrina$/.test(p)) return await primiScritti(env, di, sito, p), true;
+  const nota = p.match(/^(togli|leva|elimina|metti|rimetti|aggiungi)\b(?=.*\b(?:nota|scritta|frase)\b)(?=.*\b(?:ai|ia|intelligenza artificiale)\b)/);
+  if (nota) return await notaScritta(env, di, /togli|leva|elimina/.test(nota[1]), p), true;
   if (/^(testi|sezioni|testi del sito|le sezioni|cambia (?:i )?testi|modifica (?:il )?sito)$/.test(p)) return await sezioni(env, di), true;
   if (/^(?:le )?(?:statistiche|visite)(?: del sito)?$|^(?:mostrami|dammi|vedi|voglio vedere|fammi vedere) (?:le )?(?:statistiche|visite)\b|^quant[ei] (?:visite|persone|gente)\b/.test(p)) return await di(await statistiche(env)), true;
   if (/^(colori|i colori|cambia (?:i )?colori)$/.test(p)) return await mostraColori(env, di), true;
@@ -506,7 +508,7 @@ async function anteprima(env, di, base, id, nota = '') {
   if (!b.categoria) return di('In quale gruppo lo metto?', { bottoni: (await categorie(env)).map((c, i) => ({ id: `cat:${id}:${i}`, t: c.n })), elenco: 'Scegli il gruppo' });
   const f = await fotoBozza(env, b);
   const mie = b.originale && semplice(b.originale).testo !== b.testo;
-  await di(`Ecco come si vedrà:\n\n${b.titolo}\n${b.testo}\n\nGruppo: ${b.categoria} · Foto: ${f.length}${b.amb ? '\nCon la nota “foto ambientata”.' : ''}${nota ? '\n\n' + nota : ''}`, {
+  await di(`Ecco come si vedrà:\n\n${b.titolo}\n${b.testo}\n\nGruppo: ${b.categoria} · Foto: ${f.length}${b.amb ? '\nCon la nota sull’intelligenza artificiale sotto la foto.' : ''}${nota ? '\n\n' + nota : ''}`, {
     foto: f[0] && base + f[0],
     bottoni: [{ id: 'pub:' + id, t: b.prodotto ? 'Salva' : 'Pubblica' }, { id: 'cor:' + id, t: 'Correggi' }, mie ? { id: 'mie:' + id, t: 'Usa le mie parole' } : { id: 'ann:' + id, t: 'Annulla' }] });
 }
@@ -557,6 +559,16 @@ async function primiScritti(env, di, sito, testo) {
   }
   if (!intero.length) return di('Non trovo questo lavoro tra quelli disponibili. Scrivi “primo piano” per sceglierlo da un elenco.');
   return di('Quale di questi?', { bottoni: intero.slice(0, 10).map(p => ({ id: 'primo:' + p.id, t: p.titolo })), elenco: 'Scegli il lavoro' });
+}
+
+// "togli la nota AI dal runner e dalla copertina": propone i lavori trovati, si cambia toccando il pulsante
+async function notaScritta(env, di, togli, testo) {
+  const l = await tutti(env, `SELECT id,titolo,amb FROM prodotti WHERE stato!='tolto' AND amb=? ORDER BY id DESC`, togli ? 1 : 0);
+  const t = testo.replace(/\b(?:togli|leva|elimina|metti|rimetti|aggiungi|la|nota|scritta|frase|sull|dell|con|ai|ia|intelligenza|artificiale|dal|dallo|dalla|dalle|dai|dagli|alla|allo|alle|agli|al)\b/g, ' ');
+  const pezzi = t.split(/,|;|\be\b/).filter(x => parole(x).length), tutto = cerca(l, t);
+  const v = pezzi.length ? [...new Map((tutto.length ? tutto : pezzi.flatMap(x => cerca(l, x))).map(p => [p.id, p])).values()] : l;
+  if (!v.length) return di(`Non trovo questo lavoro tra quelli ${togli ? 'con' : 'senza'} la nota. Scrivi “i miei prodotti” e scegli da lì.`);
+  return di(`Tocca il lavoro a cui ${togli ? 'togliere' : 'mettere'} la nota sull’intelligenza artificiale.${v.length > 10 ? ' Questi sono i 10 più recenti.' : ''}`, { bottoni: v.slice(0, 10).map(p => ({ id: 'nota:' + p.id, t: p.titolo })), elenco: 'Scegli il lavoro' });
 }
 
 /* ---------- prodotti ---------- */
@@ -673,12 +685,13 @@ async function bottone({ env, m, di, base, sito }) {
     if (x.on) return di(`Fatto! ${COSA[c.k]} di ${x.nome}: ${mostra(c.k, c.v)}\n\nControlla che sia giusto: ${sito}`);
     return di(`Salvato! ${COSA[c.k]} di ${x.nome}: ${mostra(c.k, c.v)}\n\nPer ora sul sito si vede solo ${l.filter(y => y.on).map(y => y.nome).join(' e ')}. Chi si deve vedere?`, { bottoni: scelteUso(l), elenco: 'Chi si vede' });
   }
-  if (['p', 'vend', 'disp', 'mod', 'togli', 'rimetti'].includes(a)) {
+  if (['p', 'nota', 'vend', 'disp', 'mod', 'togli', 'rimetti'].includes(a)) {
     const p = await uno(env, `SELECT * FROM prodotti WHERE id=?`, num);
     if (!p) return di('Non trovo più questo lavoro.');
     const stato = s => fai(env, `UPDATE prodotti SET stato=? WHERE id=?`, s, num);
     if (a === 'p') return di(`${p.titolo}\n${p.testo}${p.stato === 'venduto' ? '\n\nSegnato come venduto.' : ''}`, { foto: base + JSON.parse(p.foto)[0],
-      bottoni: [p.stato === 'venduto' ? { id: 'disp:' + num, t: 'Di nuovo disponibile' } : { id: 'vend:' + num, t: 'Venduto' }, { id: 'mod:' + num, t: 'Modifica' }, { id: 'togli:' + num, t: 'Togli dal sito' }, ...(p.stato === 'online' ? [{ id: 'primo:' + num, t: '★ Primo piano' }] : [])] });
+      bottoni: [p.stato === 'venduto' ? { id: 'disp:' + num, t: 'Di nuovo disponibile' } : { id: 'vend:' + num, t: 'Venduto' }, { id: 'mod:' + num, t: 'Modifica' }, { id: 'togli:' + num, t: 'Togli dal sito' }, ...(p.stato === 'online' ? [{ id: 'primo:' + num, t: '★ Primo piano' }] : []), { id: 'nota:' + num, t: p.amb ? 'Togli la nota AI' : 'Metti la nota AI' }] });
+    if (a === 'nota') { await fai(env, `UPDATE prodotti SET amb=? WHERE id=?`, p.amb ? 0 : 1, num); return di(`Fatto! Sotto la foto di “${p.titolo}” ${p.amb ? 'non c’è più' : 'adesso c’è'} la nota sull’intelligenza artificiale.`); }
     if (a === 'vend') return await stato('venduto'), di(`“${p.titolo}” è segnato come venduto.`);
     if (a === 'disp') return await stato('online'), di(`“${p.titolo}” è di nuovo disponibile.`);
     if (a === 'togli') return await stato('tolto'), di(`“${p.titolo}” non è più sul sito.`, { bottoni: [{ id: 'rimetti:' + num, t: 'Rimettilo' }] });

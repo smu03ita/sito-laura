@@ -5,7 +5,7 @@ const righe = s => e(s).replace(/\n/g, '<br>');
 const elenco = s => s.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14);
 
 // Cambia insieme a sito.css e sito.js, così i telefoni non mescolano file vecchi e nuovi. Se è da aggiornare, `npm test` dice il valore giusto.
-export const VERSIONE = 'd9175abf';
+export const VERSIONE = 'ef9706bb';
 export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tinte, extra) {
   const P = prodotti.map(p => ({ id: p.id, n: p.titolo, d: p.testo, c: p.categoria, f: JSON.parse(p.foto), amb: p.amb, venduto: p.stato === 'venduto' }));
   const vetrina = [...primi.map(id => P.find(p => p.id === id)), ...P.filter(p => p.venduto)].slice(0, 3);
@@ -17,7 +17,7 @@ export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tin
   return `<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(T.nome)}</title><meta name="description" content="${e(frase)}">${i.prova ? '<meta name="robots" content="noindex">' : ''}
-<meta property="og:title" content="${e(T.nome)}"><meta property="og:description" content="${e(frase)}"><meta property="og:url" content="${e(base)}">${vetrina[0] ? `<meta property="og:image" content="${e(base + vetrina[0].f[0])}">` : ''}
+<meta property="og:title" content="${e(T.nome)}"><meta property="og:description" content="${e(frase)}"><link rel="canonical" href="${e(base)}/"><meta property="og:url" content="${e(base)}">${vetrina[0] ? `<meta property="og:image" content="${e(base + vetrina[0].f[0])}">` : ''}
 <link rel="icon" href="/icona.svg"><link rel="stylesheet" href="/colori.css?v=2&amp;t=${tinte.testata}&amp;p=${tinte.pulsanti}&amp;s=${tinte.pagina}"><link rel="stylesheet" href="/sito.css?v=${VERSIONE}"></head><body>
 <header class="top"><div class="w">
 <nav aria-label="Principale"><b>${e(T.nome)}</b><div id="voci"><a href="#lavori">${e(T.lavori)}</a>${si('commissione') ? `<a href="#commissione">${e(T.com_menu)}</a>` : ''}${si('ordinare') ? `<a href="#ordinare">${e(T.ord_titolo)}</a>` : ''}${mie.map(x => `<a href="#${x.id}">${e(x.titolo)}</a>`).join('')}${si('chi') ? `<a href="#chi">${e(T.chi_titolo)}</a>` : ''}</div></nav><div id="fisso" hidden><button id="m" aria-expanded="false" aria-controls="elenco">Menu</button><div id="elenco"></div></div>
@@ -35,6 +35,6 @@ ${[1, 2, 3].map(n => `<li><h3>${e(T[`p${n}_titolo`])}</h3><p>${righe(T[`p${n}_te
 ${dopo('ordinare')}${si('chi') ? `<section class="w" id="chi">${ritratto ? `<img src="${e(ritratto)}" alt="${e(T.chi_nome)}">` : ''}<div><h2>${e(T.chi_titolo)}</h2>
 <h3>${e(T.chi_nome)}</h3><p>${righe(T.chi)}</p><div id="ciao"></div></div></section>` : ''}${dopo('chi')}</main>
 <footer><div class="w"><p>${e(T.nome)}${i.prova ? ' · Sito in prova: testi e disponibilità sono provvisori.' : ''}</p></div></footer>
-<dialog id="d" aria-labelledby="dt"><button id="x" aria-label="Chiudi">×</button><div class="d"><div class="gal" id="di" tabindex="0" aria-label="Foto"></div><div><h2 id="dt"></h2><p id="dd"></p><p class="piu" id="dp"></p><p class="note" id="dn">Foto ritoccata con l’intelligenza artificiale: il pezzo vero può essere un po’ diverso. Chiedimi una foto dal vivo.</p><div id="dw"></div></div></div></dialog>
+<dialog id="d" aria-labelledby="dt"><button id="x" aria-label="Chiudi">×</button><div class="d"><div class="gal" id="di" tabindex="0" aria-label="Foto"></div><p class="note" id="dn">Prodotto vero, ambientato con l’intelligenza artificiale.</p><div><h2 id="dt"></h2><p id="dd"></p><p class="piu" id="dp"></p><div id="dw"></div></div></div></dialog>
 <script type="application/json" id="dati">${dati}</script><script src="/sito.js?v=${VERSIONE}"></script></body></html>`;
 }

@@ -37,7 +37,7 @@ Chi **aggiorna** il sito e chi **si vede** sul sito sono due cose separate: Samu
 2. Di' cos'è, scrivendo o con un vocale. Nomina sempre **colore, materiale e misure**: servono anche alla ricerca.
 3. Arriva l'anteprima: **Pubblica**, **Correggi** oppure **Usa le mie parole**. Per correggere basta dirlo: "è di cotone, non di lana".
 
-Se la foto è creata o ambientata con l'AI, scrivi "foto ambientata": sulla scheda compare una nota per il cliente. I prezzi vengono tolti dal testo.
+Se la foto è creata o ambientata con l'AI, scrivi "foto ambientata": sotto la foto compare una nota piccola. Per toglierla o metterla dopo: "togli la nota AI dal runner", oppure il pulsante dentro "i miei prodotti". I prezzi vengono tolti dal testo.
 
 ### Chiedere le cose a parole
 Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempre cosa cambia e aspetta la conferma.

@@ -196,6 +196,16 @@ await app.scheduled({}, env);
 { const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { VERSIONE } = await import('../src/pagina.js');
   const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));
   const v = h.digest('hex').slice(0, 8); assert.equal(VERSIONE, v, `sito.css o sito.js sono cambiati: in src/pagina.js metti VERSIONE = '${v}'`); }
+{ // nota AI, si toglie e si mette
+  const env = mondo(); await tg(env, { text: '/start ABCDEFGH' });
+  const amb = id => env.db.prepare('SELECT amb FROM prodotti WHERE id=?').get(id).amb;
+  await tg(env, { text: 'Togli la nota AI dallo scialle a righe' }); assert.deepEqual(tasti(), ['nota:6']); assert.equal(amb(6), 1, 'prima chiede');
+  await tasto(env, 'nota:6'); assert.equal(amb(6), 0); assert.match(ult(), /non c’è più/);
+  await tg(env, { text: 'togli la scritta intelligenza artificiale dalla pochette e dallo scaldacollo nero' }); assert.deepEqual(tasti().sort(), ['nota:1', 'nota:5']);
+  await tg(env, { text: 'metti la nota AI allo scialle' }); assert.deepEqual(tasti(), ['nota:6']); await tasto(env, 'nota:6'); assert.equal(amb(6), 1);
+  await tasto(env, 'p:6'); assert.ok(tasti().includes('nota:6'));
+  assert.match(await (await app.fetch(new Request(B + '/sitemap.xml'), env, {})).text(), /<loc>https:\/\/prova\.x\.workers\.dev\/<\/loc>/);
+  await pagina(env, 'https://esempio.it'); const w = await pagina(env, 'https://www.esempio.it'); assert.equal(w.status, 301); assert.equal(w.headers.get('location'), 'https://esempio.it/'); }
 { // statistiche
   const env = mondo(), c = (b, o = B) => app.fetch(new Request(B + '/conta', { method: 'POST', body: JSON.stringify(b), headers: { origin: o } }), env, {});
   await tg(env, { text: '/start ABCDEFGH' }); await tg(env, { text: 'statistiche' }); assert.match(ult(), /ancora visite/);
