@@ -14,7 +14,7 @@ export function pagina(i, prodotti, base, contatti) {
 <link rel="icon" href="/icona.svg"><link rel="stylesheet" href="/sito.css"></head><body>
 <header class="top"><div class="w">
 <nav aria-label="Principale"><b>${e(i.nome)}</b><a href="#lavori">I lavori</a><a href="#commissione">Su commissione</a><a href="#ordinare">Come ordinare</a><a href="#chi">${i.chi ? 'Chi sono' : 'Contatti'}</a></nav>
-<div class="hero"${vetrina.length ? '' : ' id="solo"'}><div><h1>Borse, scialli e regali fatti uno per uno</h1><p>${e(frase)}</p>
+<div class="hero"${vetrina.length ? '' : ' id="solo"'}><div><h1>Fatto a mano con amore, una creazione alla volta</h1><p>${e(frase)}</p>
 <div class="bs"><a class="b" href="#lavori">Guarda i lavori</a><a class="b o" href="#commissione">Ordina su commissione</a></div></div>
 <div class="pics${vetrina.length ? vetrina.length < 3 ? ' una' : '' : ' vuoto'}">${vetrina.length < 3 ? vetrina.slice(0, 1).map(img).join('') : `${img(vetrina[0])}<div>${img(vetrina[1])}${img(vetrina[2])}</div>`}</div></div>
 </div></header><i class="lace" aria-hidden="true"></i>

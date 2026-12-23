@@ -4,9 +4,11 @@ import { CATEGORIE } from './dati.js';
 const PAROLE = [
   ['Ghirlande', /ghirland|corona|fuoriporta/i],
   ['Scaldacollo e scialli', /scald[ao]\s?col|scial|sciarp|cappucc|mantell|poncho|stola/i],
-  ['Bambini', /bavagl|bambin|neonat|copertina|bebè/i],
+  ['Bambini', /bavagl|bambin|neonat|bebè|coprispall[ae] per beb/i],
+  ['Coperte', /copert[ae]\b|copertin|plaid/i],
   ['Borse', /bors|pochette|zain|tracoll|shopper|clutch/i],
   ['Natale', /natal|babbo|befana|vigilia|presep/i],
+  ['Casa', /cuscin|runner|centrotavol|centro tavola|tovagl|lavett|presin|dischett|struccant/i],
   ['Ricami', /ricam|punto croce|centrin/i],
 ];
 export const indovina = t => PAROLE.find(([, r]) => r.test(t))?.[0] || '';
@@ -23,7 +25,7 @@ export function semplice(originale) {
   return { titolo: t || 'Lavoro fatto a mano', testo, categoria: indovina(originale), domanda: '' };
 }
 
-const REGOLE = `Aiuti una signora che fa lavori a mano (borse, scaldacollo, ghirlande, ricami) a scrivere le schede del suo sito.
+const REGOLE = `Aiuti una signora che fa lavori a mano (borse, scaldacollo, ghirlande, coperte, cuscini, bavaglini, ricami) a scrivere le schede del suo sito.
 Regole:
 - Scrivi in italiano semplice, come parla lei. Correggi errori, abbreviazioni e punteggiatura.
 - Usa SOLO quello che dice lei. Non inventare materiali, misure, colori o tecniche. Niente frasi da pubblicità.

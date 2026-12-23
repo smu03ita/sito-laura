@@ -5,7 +5,7 @@ import { createHmac } from 'node:crypto';
 import app from '../src/index.js';
 import { numero, cambio } from '../src/bot.js';
 import { segreto } from '../src/canali.js';
-import { togliPrezzo } from '../src/ai.js';
+import { togliPrezzo, indovina } from '../src/ai.js';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 let inviati = [];
@@ -60,6 +60,7 @@ assert.equal(cambio('borsa porta telefono 20x30'), null); assert.equal(cambio('s
 assert.deepEqual(cambio('togli telegram'), { k: 'telegram', v: '' });
 assert.equal(cambio('cambia nome del sito in Le creazioni di Anna').v, 'Le creazioni di Anna');
 assert.equal(cambio('nuova borsa porta telefono fatta a mano'), null); assert.equal(cambio('mettila in cotone'), null);
+assert.equal(indovina('copertina con orsetto'), 'Coperte'); assert.equal(indovina('bavaglino di natale'), 'Bambini'); assert.equal(indovina('cuscino in velluto'), 'Casa'); assert.equal(indovina('cuscino di natale'), 'Natale');
 assert.equal(togliPrezzo('Borsa in lana, costa 25 euro'), 'Borsa in lana'); assert.equal(togliPrezzo('Sciarpa 30x120 cm'), 'Sciarpa 30x120 cm');
 
 // --- senza AI, Telegram

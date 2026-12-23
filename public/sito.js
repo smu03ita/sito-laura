@@ -56,7 +56,7 @@ $('x').onclick = () => $('d').close();
 $('d').onclick = e => { if (e.target === $('d')) $('d').close(); };
 $('d').onclose = () => history.replaceState(null, '', location.pathname);
 
-const K = { 'Una borsa': 'una borsa', 'Uno scaldacollo': 'uno scaldacollo', 'Uno scialle': 'uno scialle', 'Un bavaglino': 'un bavaglino', 'Una tovaglietta': 'una tovaglietta', Altro: '' };
+const K = { 'Una borsa': 'una borsa', 'Uno scaldacollo': 'uno scaldacollo', 'Uno scialle': 'uno scialle', 'Una coperta': 'una coperta', 'Una ghirlanda': 'una ghirlanda', 'Un cuscino': 'un cuscino', 'Un bavaglino': 'un bavaglino', 'Una tovaglietta': 'una tovaglietta', Altro: '' };
 let k = 'Una borsa';
 const commissione = () => {
   scelte($('k'), Object.keys(K), k, v => { k = v; commissione(); });

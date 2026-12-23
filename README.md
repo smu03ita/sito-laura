@@ -1,6 +1,6 @@
-# Sito di Laura
+# Creazioni Mamy – il sito di Laura
 
-Sito vetrina per i lavori fatti a mano (borse, scaldacollo, scialli, ghirlande, ricami, regali di Natale). Si aggiorna **scrivendo a un bot**, senza entrare in nessun pannello.
+Sito vetrina per i lavori fatti a mano (borse, scaldacollo, coperte, bavaglini, ghirlande, cuscini, regali di Natale). Si aggiorna **scrivendo a un bot**, senza entrare in nessun pannello.
 
 - **Sito:** https://sito-laura.sito-laura.workers.dev
 - **Bot Telegram:** @SitoLaura_bot
@@ -19,7 +19,7 @@ Sito vetrina per i lavori fatti a mano (borse, scaldacollo, scialli, ghirlande, 
 | Dominio a pagamento | da fare |
 | Ordini e spedizioni online | non esistono ancora |
 
-Gli 8 lavori presenti sono esempi con testi provvisori: si modificano o si tolgono dal bot.
+Il 23 dicembre sono stati aggiunti 28 lavori dai cataloghi PDF "Creazioni Mamy", senza prezzi, e aggiornati bavaglini e tovagliette di Natale. Titoli e misure vengono dai cataloghi, le descrizioni sono scritte guardando le foto: si correggono dal bot. Restano fuori le lavette con il Grinch.
 
 ## Come funziona
 

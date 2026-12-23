@@ -19,7 +19,7 @@ Un solo Cloudflare Worker in JavaScript (moduli ES), senza framework, senza buil
 | `src/dati.js` | tabelle, impostazioni, contatti, categorie, lavori di esempio |
 | `src/collega.js` | collega i bot aprendo `/collega?c=CODICE` |
 | `src/pagina.js` | HTML del sito, scritto dal server |
-| `public/` | CSS, JavaScript del sito, caratteri, foto di esempio |
+| `public/` | CSS, JavaScript del sito, caratteri, foto di esempio (`foto-prova/`) e foto dei cataloghi PDF (`catalogo/`) |
 | `test/prova.mjs` | prova completa con database in memoria e servizi finti |
 
 ## Cloudflare
@@ -72,6 +72,7 @@ I pulsanti hanno id come `pub:12` o `usa:1`, gestiti in `bottone`.
 - Il bot non risponde agli estranei. Non togliere le verifiche delle firme.
 - I testi degli utenti non diventano mai HTML: `e()` in `pagina.js`, `textContent` in `public/sito.js`. I dati nel JSON della pagina hanno `<` sostituito.
 - La pagina ha una CSP `default-src 'self'`: niente script, stili in linea, font o immagini da altri siti.
+- Non pubblicare lavori con personaggi o marchi altrui (Grinch, Disney…), nemmeno se sono in un catalogo ricevuto.
 - I contatti nascosti non devono comparire nemmeno nel sorgente della pagina.
 - Se l'AI non risponde, il bot deve funzionare lo stesso (`semplice` in `ai.js`).
 - L'AI non deve inventare materiali o misure. Niente prezzi sul sito, finché non si decide il contrario.
@@ -100,7 +101,7 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 
 | Modifica | Dove |
 |---|---|
-| Categorie | `CATEGORIE` in `dati.js` e parole chiave `PAROLE` in `ai.js`. Aggiungine al massimo 3: l'elenco WhatsApp arriva a 10 |
+| Categorie | `CATEGORIE` in `dati.js` e parole chiave `PAROLE` in `ai.js`. Sono 9: se ne può aggiungere una sola, l'elenco WhatsApp arriva a 10 |
 | Tono dei testi | `REGOLE` in `ai.js` |
 | Voci delle commissioni | `K` in `public/sito.js` |
 | Titolo e testi del sito | `pagina.js` |

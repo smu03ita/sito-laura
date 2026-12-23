@@ -1,5 +1,5 @@
 // Database (D1) e foto (KV).
-export const CATEGORIE = ['Borse', 'Scaldacollo e scialli', 'Ghirlande', 'Ricami', 'Bambini', 'Natale', 'Altro'];
+export const CATEGORIE = ['Borse', 'Scaldacollo e scialli', 'Ghirlande', 'Coperte', 'Casa', 'Ricami', 'Bambini', 'Natale', 'Altro'];
 
 const TABELLE = [
   `CREATE TABLE IF NOT EXISTS prodotti(id INTEGER PRIMARY KEY AUTOINCREMENT, titolo TEXT NOT NULL, testo TEXT NOT NULL, originale TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL, foto TEXT NOT NULL, amb INTEGER NOT NULL DEFAULT 0, stato TEXT NOT NULL DEFAULT 'online', creato INTEGER NOT NULL)`,
@@ -43,7 +43,7 @@ export async function prepara(env) {
 }
 
 export async function impostazioni(env) {
-  const o = { nome: 'Fatto a mano', chi: '', prova: '1', dominio: '' };
+  const o = { nome: 'Creazioni Mamy', chi: '', prova: '1', dominio: '' };
   for (const r of await tutti(env, `SELECT k,v FROM impostazioni WHERE k IN('nome','chi','prova','dominio')`)) o[r.k] = r.v;
   return o;
 }
