@@ -24,7 +24,7 @@ export const TESTI = {
   chi_titolo: ['chi', 'Titolo', 'Chi sono', 40],
   chi_nome: ['chi', 'Nome della persona', 'Laura Fusta', 60],
   chi: ['chi', 'Testo di presentazione', 'Hai una domanda o un’idea? Mandami un messaggio.', 900],
-  msg_lavoro: ['messaggi', 'Da un lavoro', 'Ciao! Ho visto sul sito "{lavoro}" e mi interessa. È disponibile? Quanto costa?', 300],
+  msg_lavoro: ['messaggi', 'Da un lavoro', 'Ciao! Ho visto sul sito "{lavoro}" e mi interessa. È disponibile? Vorrei qualche informazione.', 300],
   msg_venduto: ['messaggi', 'Da un lavoro venduto', 'Ciao! Ho visto sul sito "{lavoro}". So che è venduto: puoi farne uno simile?', 300],
   msg_ciao: ['messaggi', 'Dalla sezione Chi sono', 'Ciao! Ho visto il tuo sito e vorrei chiederti una cosa.', 300],
 };
