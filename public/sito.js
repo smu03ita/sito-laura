@@ -96,11 +96,13 @@ const lascia = () => { meta = null; };
 document.addEventListener('click', e => { const h = e.target.closest?.('a[href^="#"]')?.getAttribute('href'); if (h?.length > 1) { meta = document.getElementById(h.slice(1)); fine = Date.now() + 4000; } });
 for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, lascia, { passive: true });
 new ResizeObserver(() => { if (meta && Date.now() < fine) meta.scrollIntoView({ behavior: 'smooth' }); }).observe($('g'));
-// Menu del telefono: si apre col pulsante, si chiude scegliendo una voce, toccando fuori o con Esc.
-const menu = su => { $('voci').classList.toggle('su', su); $('m').setAttribute('aria-expanded', su); $('m').textContent = su ? 'Chiudi' : 'Menu'; };
-$('m').onclick = () => menu(!$('voci').classList.contains('su'));
+// Telefono: le voci sono sempre in vista in alto; scorrendo resta un tasto Menu che apre lo stesso elenco.
+$('elenco').append(...[...$('voci').children].map(a => a.cloneNode(true)));
+const menu = su => { $('elenco').classList.toggle('su', su); $('m').setAttribute('aria-expanded', su); $('m').textContent = su ? 'Chiudi' : 'Menu'; };
+$('m').onclick = () => menu(!$('elenco').classList.contains('su'));
 document.addEventListener('click', e => { if (e.target !== $('m')) menu(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('voci').classList.contains('su')) { menu(false); $('m').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('elenco').classList.contains('su')) { menu(false); $('m').focus(); } });
+new IntersectionObserver(([v]) => { $('fisso').hidden = v.isIntersecting; if (v.isIntersecting) menu(false); }).observe($('voci'));
 if ($('ciao')) contatti($('ciao'), T.ciao);
 const daLink = () => { const p = P.find(p => '#p' + p.id === location.hash); if (p) apri(p); };
 addEventListener('hashchange', daLink); daLink();

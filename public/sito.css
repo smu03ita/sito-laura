@@ -95,10 +95,13 @@ dialog::backdrop{background:#1d0a11b8}
 .top .b.o{color:inherit;box-shadow:inset 0 0 0 2px currentColor}.top .b.o:hover{background:var(--su-field);color:var(--field)}
 .extra{padding-block:clamp(36px,5vw,60px)}.extra p{margin-top:14px;font-size:18px}.extra img{margin-top:22px;border-radius:18px;max-height:560px}
 .extra+.extra{padding-top:0}
-#voci{display:flex;flex-wrap:wrap;gap:6px 22px}#m{display:none}
+#voci{display:flex;flex-wrap:wrap;gap:6px 22px}#fisso{display:none}
 @media(max-width:620px){
-.top nav{position:relative;flex-wrap:nowrap;padding-block:10px}.top nav b{width:auto}
-#m{display:block;flex:none;min-width:88px;min-height:44px;padding:8px 18px;border:2px solid currentColor;border-radius:22px;background:none;color:inherit;font:700 16px 'Figtree',sans-serif;cursor:pointer}
-#voci{display:none}#voci.su{display:block;position:absolute;z-index:5;top:100%;left:0;right:0;padding:6px 20px;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px #1d0a1155}
-#voci a{min-height:52px;font-size:18px}#voci a+a{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.top nav{display:block;padding-block:14px 6px}
+#voci{display:grid;grid-template-columns:auto auto;justify-content:start;gap:0 36px;margin-top:6px}#voci:has(a:nth-child(5)){display:flex;gap:0 20px}
+#voci a{min-height:44px}
+#fisso:not([hidden]){display:block;position:fixed;z-index:20;top:calc(10px + env(safe-area-inset-top));right:16px;left:16px;pointer-events:none}
+#m{display:block;margin-left:auto;min-width:92px;min-height:46px;padding:8px 20px;border:0;border-radius:23px;background:var(--ink);color:var(--bg);font:700 16px 'Figtree',sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 4px 16px #1d0a1155}
+#elenco{display:none}#elenco.su{display:block;border:2px solid color-mix(in srgb,var(--ink) 30%,var(--bg));margin-top:8px;padding:6px 20px;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px #1d0a1155;pointer-events:auto}
+#elenco a{display:flex;align-items:center;min-height:52px;color:inherit;font-weight:600;font-size:18px;text-decoration:none}#elenco a+a{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
 }

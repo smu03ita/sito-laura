@@ -5,7 +5,7 @@ const righe = s => e(s).replace(/\n/g, '<br>');
 const elenco = s => s.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14);
 
 // Cambia insieme a sito.css e sito.js, così i telefoni non mescolano file vecchi e nuovi. Se è da aggiornare, `npm test` dice il valore giusto.
-export const VERSIONE = 'c7504a84';
+export const VERSIONE = '31de0e71';
 export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tinte, extra) {
   const P = prodotti.map(p => ({ id: p.id, n: p.titolo, d: p.testo, c: p.categoria, f: JSON.parse(p.foto), amb: p.amb, venduto: p.stato === 'venduto' }));
   const vetrina = [...primi.map(id => P.find(p => p.id === id)), ...P.filter(p => p.venduto)].slice(0, 3);
@@ -20,7 +20,7 @@ export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tin
 <meta property="og:title" content="${e(T.nome)}"><meta property="og:description" content="${e(frase)}"><meta property="og:url" content="${e(base)}">${vetrina[0] ? `<meta property="og:image" content="${e(base + vetrina[0].f[0])}">` : ''}
 <link rel="icon" href="/icona.svg"><link rel="stylesheet" href="/colori.css?v=2&amp;t=${tinte.testata}&amp;p=${tinte.pulsanti}&amp;s=${tinte.pagina}"><link rel="stylesheet" href="/sito.css?v=${VERSIONE}"></head><body>
 <header class="top"><div class="w">
-<nav aria-label="Principale"><b>${e(T.nome)}</b><button id="m" aria-expanded="false" aria-controls="voci">Menu</button><div id="voci"><a href="#lavori">${e(T.lavori)}</a>${si('commissione') ? `<a href="#commissione">${e(T.com_menu)}</a>` : ''}${si('ordinare') ? `<a href="#ordinare">${e(T.ord_titolo)}</a>` : ''}${mie.map(x => `<a href="#${x.id}">${e(x.titolo)}</a>`).join('')}${si('chi') ? `<a href="#chi">${e(T.chi_titolo)}</a>` : ''}</div></nav>
+<nav aria-label="Principale"><b>${e(T.nome)}</b><div id="voci"><a href="#lavori">${e(T.lavori)}</a>${si('commissione') ? `<a href="#commissione">${e(T.com_menu)}</a>` : ''}${si('ordinare') ? `<a href="#ordinare">${e(T.ord_titolo)}</a>` : ''}${mie.map(x => `<a href="#${x.id}">${e(x.titolo)}</a>`).join('')}${si('chi') ? `<a href="#chi">${e(T.chi_titolo)}</a>` : ''}</div></nav><div id="fisso" hidden><button id="m" aria-expanded="false" aria-controls="elenco">Menu</button><div id="elenco"></div></div>
 <div class="hero"${vetrina.length ? '' : ' id="solo"'}><div><h1>${e(T.titolo)}</h1><p>${e(frase)}</p>
 <div class="bs"><a class="b" href="#lavori">Guarda i lavori</a>${si('commissione') ? `<a class="b o" href="#commissione">${e(T.com_bottone)}</a>` : ''}</div></div>
 <div class="pics${vetrina.length ? vetrina.length < 3 ? ' una' : '' : ' vuoto'}">${vetrina.length < 3 ? vetrina.slice(0, 1).map(img).join('') : `${img(vetrina[0])}<div>${img(vetrina[1])}${img(vetrina[2])}</div>`}</div></div>
