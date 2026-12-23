@@ -120,6 +120,8 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 ## Aspetto del sito
 La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versione scura) è quella scelta da Samuele. Sul telefono le voci del menu stanno in un riquadro sempre in vista in alto, e scorrendo resta un tasto Menu fisso; i due pulsanti in alto sono affiancati e dello stesso colore. La scheda di un lavoro sul telefono deve stare in una schermata, con il pulsante per scrivere sempre in vista. I venduti hanno un timbro rosso che esce dall'angolo, a destra e a sinistra a turno, con inclinazioni diverse. Il 23 dicembre 2026 è stata scartata anche una versione con pizzo e cuciture tratteggiate. Prima ancora è stata provata una versione più spigolosa, con il nome gigante (commit 954436f), e **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
 
+`public/anteprima.jpg` è l'immagine che compare quando si manda il link (1200×630, il nome sta nel quadrato centrale), `public/icona-app.png` l'icona se si salva il sito sul telefono. Il nome è disegnato dentro: se cambia, l'anteprima torna da sola alla prima foto in alto finché non se ne fa una nuova. Se si cambia il file, aumentare `?v=` in `pagina.js`.
+
 ## Limiti noti
 - Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.
 - La pagina riceve al massimo 600 lavori (circa 0,4 ms di CPU e 230 KB) e ne mostra 20 per volta. `capisci` conosce i 200 più recenti.
