@@ -21,7 +21,9 @@ const contatti = (dove, testo, frase) => {
   if (!PERSONE.length) dove.append(el('p', { textContent: 'I contatti arrivano presto.' }));
 };
 const scelte = (dove, voci, ora, su) => {
-  dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus(); } }); b.setAttribute('aria-pressed', v === ora); return b; }));
+  const scorso = dove.scrollLeft; // sul telefono scorrono di lato: dopo un tocco restano dov'erano
+  dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus({ preventScroll: true }); } }); b.setAttribute('aria-pressed', v === ora); return b; }));
+  dove.scrollLeft = scorso;
 };
 
 // Statistiche anonime: solo totali, senza cookie. Se non funzionano, il sito va avanti lo stesso.
@@ -66,7 +68,7 @@ const ordina = l => {
   return [...r, ...venduti];
 };
 const griglia = () => {
-  scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; pag = 1; griglia(); });
+  scelte($('f'), ['Tutti', ...[...new Set(P.map(p => p.c))].sort((a, b) => (a === 'Altro') - (b === 'Altro'))], cat, v => { cat = v; pag = 1; griglia(); });
   const cerca = gruppo => P.filter(p => (cat === 'Tutti' || p.c === cat) && trova(p, gruppo));
   let visti = cerca(false);
   if (!visti.length) visti = cerca(true); // solo se serve guarda anche il nome del gruppo

@@ -1,30 +1,60 @@
 # Creazioni Mamy – il sito di Laura
 
-Sito vetrina per i lavori fatti a mano (borse, scaldacollo, coperte, bavaglini, ghirlande, cuscini, regali di Natale). Si aggiorna **scrivendo a un bot**, senza entrare in nessun pannello.
+Sito vetrina per i lavori fatti a mano di Laura. Si aggiorna dalla **pagina admin** o **scrivendo al bot** su Telegram.
 
-- **Sito:** https://sito-laura.sito-laura.workers.dev
-- **Bot Telegram:** @SitoLaura_bot
-- **Dove gira:** Cloudflare, piano gratuito
-- **Per chi modifica il codice, persona o AI:** leggi [AGENTS.md](AGENTS.md)
+## I link
+
+| Cosa | Link | Chi può usarlo |
+|---|---|---|
+| **Il sito** | https://creazionimamy.it | tutti |
+| **Pagina admin**, con email e password | https://creazionimamy.it/gestione | chi ha un accesso |
+| **Link personale**, entra senza password | scrivi al bot `link per Laura` oppure `link per me` | solo la persona a cui lo mandi: vale una volta, per 7 giorni |
+| **Bot Telegram** | https://t.me/SitoLaura_bot | chi è stato invitato con `invita Laura` |
+| Cloudflare (dove gira il sito) | https://dash.cloudflare.com | Samuele |
+| Register.it (dove è comprato il dominio) | https://www.register.it | Samuele |
+
+I link personali **non si scrivono qui**: chi li ha può cambiare i lavori sul sito.
+
+## Cosa faccio se voglio…
+
+| Voglio | Dalla pagina admin | Dal bot |
+|---|---|---|
+| aggiungere un lavoro | **+ Aggiungi un lavoro** | mando la foto e due parole, o un vocale |
+| correggere nome, descrizione o foto | tocco il lavoro | "i dischetti sono di cotone" |
+| segnarlo come venduto | tocco il lavoro > **Segna come venduto** | "ho venduto la pochette" |
+| toglierlo o rimetterlo | tocco il lavoro > **Togli dal sito** (poi è in **Tolti**) | `i miei prodotti` |
+| scegliere le tre foto in alto | tocco il lavoro > **Metti in primo piano** | "metti in primo piano le ghirlande" |
+| cambiare testi, sezioni, colori, categorie, contatti | – | `testi del sito`, `colori`, `categorie`, `contatti` |
+| decidere quanti venduti si vedono in ogni pagina | – | `venduti` |
+| vedere quante visite ci sono | – | `statistiche` |
+| far entrare qualcuno nella pagina admin, o bloccarlo | – | `link per Laura`, `pagina di gestione` |
+| tornare in un altro momento con un altro telefono | **Il mio accesso**: email e password, o Google | `link per Laura` |
 
 ## A che punto siamo (23 dicembre 2026)
 
 | Cosa | Stato |
 |---|---|
-| Sito, ricerca, categorie, commissioni | online |
-| Bot Telegram | collegato, risponde |
-| Contatti sul sito | impostato il WhatsApp di Laura, si vede solo lei |
-| Primo lavoro caricato dal bot, con foto e vocale | **da provare dal vivo** |
-| WhatsApp per aggiornare il sito | codice pronto, **da collegare** (vedi sotto) |
-| Dominio a pagamento | da fare |
-| Ordini e spedizioni online | non esistono ancora |
+| Sito su creazionimamy.it, con certificato | online |
+| Pagina admin | online; l'ingresso è provato, **il primo lavoro con foto vera è da provare** |
+| Bot Telegram | risponde; **foto e vocali veri sono da provare** |
+| Accesso con Google | pronto nel codice, **manca la configurazione su Google** (vedi sotto) |
+| Google e Bing | il sito è ancora "in prova" e nascosto ai motori di ricerca |
+| Dominio | intestato a Samuele: **da passare a Laura**, se si vuole |
+| WhatsApp per aggiornare il sito | codice pronto, non collegato: con la pagina admin può non servire |
+| Ordini, pagamenti e spedizioni online | non esistono ancora |
 
-Il 23 dicembre sono stati aggiunti 28 lavori dai cataloghi PDF "Creazioni Mamy", senza prezzi, e aggiornati bavaglini e tovagliette di Natale. Titoli e misure vengono dai cataloghi, le descrizioni sono scritte guardando le foto: si correggono dal bot. Restano fuori le lavette con il Grinch.
+### Da fare, in ordine
+1. Provare a caricare un lavoro dalla pagina admin e uno dal bot.
+2. Laura controlla foto, testi e numero di telefono pubblico, e scrive due righe vere per "Chi sono".
+3. Segnare i lavori già venduti davvero, e togliere la nota sull'intelligenza artificiale dalle foto vere ("togli la nota AI dal runner").
+4. Sentire un commercialista (vedi "Prima di vendere davvero").
+5. Scrivere `sito pronto` al bot: toglie "in prova" e apre il sito a Google.
+6. Aggiungere il sito a Google Search Console, poi importarlo da lì in Bing Webmaster Tools.
 
 ## Come funziona
 
 ```
-foto + parole o vocale  →  bot  →  l'AI sistema il testo  →  anteprima  →  "Pubblica"  →  sito
+foto + parole o vocale  →  bot o pagina admin  →  l'AI sistema il testo  →  anteprima  →  "Pubblica"  →  sito
 cliente sul sito  →  "Scrivimi su WhatsApp"  →  chat con Laura, messaggio già scritto
 ```
 
@@ -104,18 +134,24 @@ Serve un numero per il bot **diverso** da quello di Laura. Per provare basta il 
 7. Apri `https://sito-laura.sito-laura.workers.dev/collega?c=CODICE`, dove CODICE è il valore del Secret `CODICE`. La pagina dice se il collegamento è riuscito.
 8. Scrivi `invita` al bot su Telegram e manda il codice al numero del bot da WhatsApp. Uno per ogni telefono.
 
-## Passare a un dominio a pagamento
-1. Compra il dominio dove preferisci.
-2. Aggiungilo a Cloudflare con il piano **Free** e copia i due nameserver nel sito dove l'hai comprato. Può volerci qualche ora.
-3. Workers & Pages > sito-laura > Settings > Domains & Routes > Add > **Custom domain**.
-4. Apri il sito dal nuovo indirizzo: diventa quello ufficiale e il vecchio ci rimanda da solo.
+## Attivare "Entra con Google" (15 minuti, da computer)
+1. Su https://console.cloud.google.com crea un progetto e configura la schermata di consenso, tipo **Esterno**, con nome del sito ed email.
+2. **Credenziali > Crea > ID client OAuth > Applicazione web**. Indirizzo di reindirizzamento: `https://creazionimamy.it/gestione/google/ritorno`.
+3. Copia ID e segreto **solo su Cloudflare**: sito-laura > Settings > Variables and Secrets, come `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, tipo **Secret**.
+4. Pubblica l'app su Google (stato "In produzione"), altrimenti entrano solo gli utenti di prova.
+5. Ognuno collega il suo account da **Il mio accesso > Collega Google**, dopo essere entrato con il link.
 
-Lavori, foto, contatti e bot restano come sono. Per tornare indietro scrivi `togli dominio`.
+## Il dominio
+`creazionimamy.it` è comprato su Register.it e gestito da Cloudflare (nameserver `dimitris` e `mina`). **Va rinnovato ogni anno su Register.it**, altrimenti il sito smette di aprirsi con questo indirizzo. Sono stati comprati anche `creazionemamy.it` e `creazionemamy.eu`, per ora non collegati.
+
+Per cambiarlo: aggiungi quello nuovo a Cloudflare, collegalo in sito-laura > Settings > Domains & Routes, scrivi `togli dominio` al bot e apri il sito dal nuovo indirizzo.
 
 ## Se qualcosa non va
 
 | Problema | Cosa fare |
 |---|---|
+| Laura non riesce più a entrare nella pagina admin | Scrivi al bot `link per Laura` e mandale il link nuovo |
+| Il link è finito alla persona sbagliata | `pagina di gestione` > **Blocca Laura**, poi creane uno nuovo |
 | Il bot non risponde | Riapri il link `/collega?c=CODICE`: ricollega il bot e dice se una chiave è sbagliata |
 | WhatsApp smette dopo un giorno | Il token era temporaneo: crea quello stabile e aggiorna `WHATSAPP_TOKEN` |
 | "Non sono riuscito a capire il vocale" | Riprova o scrivi. Può essere finita la quota AI gratuita del giorno, che riparte di notte |
@@ -124,7 +160,7 @@ Lavori, foto, contatti e bot restano come sono. Per tornare indietro scrivi `tog
 | Vuoi cambiare bot Telegram | Crea un bot con @BotFather, aggiorna `TELEGRAM_TOKEN`, riapri il link `/collega` |
 
 ## Costi
-Per ora 0 €. Con un dominio .it, circa 7-12 € più IVA l'anno (stima da confermare all'acquisto). Con un numero vero per il bot, l'eventuale SIM. I limiti gratuiti possono cambiare: controllali su cloudflare.com e nei prezzi WhatsApp di Meta.
+Il sito gira sul piano gratuito di Cloudflare: 0 €. Si paga solo il rinnovo annuale dei domini su Register.it. Ci stanno circa 500 lavori con 3 foto l'uno (1 GB gratuito, in comune con gli altri siti dello stesso account). I limiti gratuiti possono cambiare: controllali su cloudflare.com.
 
 ## Prima di vendere davvero
 - Le fonti consultate distinguono il sito vetrina **senza prezzi** dalla vendita online, che di norma richiede la partita IVA. Anche una vetrina stabile o le commissioni possono contare: chiedere a un commercialista prima di `sito pronto`.

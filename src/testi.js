@@ -9,7 +9,7 @@ export const TESTI = {
   lavori: ['inizio', 'Titolo “I lavori”', 'I lavori', 40],
   com_menu: ['commissione', 'Nome nel menu', 'Su commissione', 24],
   com_bottone: ['commissione', 'Pulsante in alto', 'Ordina su commissione', 30],
-  com_titolo: ['commissione', 'Titolo', 'Lo vuoi fatto apposta per te?', 80],
+  com_titolo: ['commissione', 'Titolo', 'Vuoi qualcosa in particolare?', 80],
   com_testo: ['commissione', 'Testo', 'Dimmi cosa ti piacerebbe, in che colori e per quando ti serve. Ti rispondo se riesco a farlo e in quanto tempo.', 500],
   com_domanda: ['commissione', 'Domanda', 'Cosa ti piacerebbe?', 60],
   com_voci: ['commissione', 'Voci da scegliere', 'Una borsa, Uno scaldacollo, Uno scialle, Una coperta, Una ghirlanda, Un cuscino, Un bavaglino, Una tovaglietta', 400],

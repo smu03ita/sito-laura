@@ -5,7 +5,7 @@ const righe = s => e(s).replace(/\n/g, '<br>');
 const elenco = s => s.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14);
 
 // Cambia insieme a sito.css e sito.js, così i telefoni non mescolano file vecchi e nuovi. Se è da aggiornare, `npm test` dice il valore giusto.
-export const VERSIONE = '9bb2a89a';
+export const VERSIONE = '9df7ec8b';
 // Il nome come logo: una parola per riga, con le lettere un po' mosse (vedi .logo nel CSS). Chi usa un lettore di schermo sente il nome intero.
 export const logo = nome => `<b class="logo" role="img" aria-label="${e(nome)}">${nome.split(/\s+/).filter(Boolean).map(p => `<span>${[...p].map(l => `<i>${e(l)}</i>`).join('')}</span>`).join('')}</b>`;
 export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tinte, extra) {
