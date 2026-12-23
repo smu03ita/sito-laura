@@ -1,5 +1,5 @@
 {
-const $ = i => document.getElementById(i), { P, C, T } = JSON.parse($('dati').textContent);
+const $ = i => document.getElementById(i), { P, C, T, V } = JSON.parse($('dati').textContent);
 const el = (t, o = {}, ...f) => { const x = Object.assign(document.createElement(t), o); x.append(...f); return x; };
 
 // Per ogni persona il primo contatto impostato è il pulsante grande, gli altri sono collegamenti sotto.
@@ -55,12 +55,23 @@ const trova = (p, gruppo) => {
   const dove = parole(`${p.n} ${p.d} ${gruppo ? p.c : ''}`);
   return parole($('q')?.value || '').every(w => { const r = w.length > 3 ? w.replace(/[aeiou]$/, '') : w; return dove.some(d => d.startsWith(r)); });
 };
+// I venduti: al massimo V in ogni pagina, in mezzo ai disponibili; gli altri tutti in fondo, come storico.
+const ordina = l => {
+  const liberi = l.filter(p => !p.venduto), venduti = l.filter(p => p.venduto), r = [];
+  while (liberi.length) {
+    const v = venduti.splice(0, V), fetta = liberi.splice(0, PER_PAGINA - v.length), n = fetta.length + v.length;
+    v.forEach((p, i) => fetta.splice(Math.floor((i + 1) * n / (v.length + 1)), 0, p));
+    r.push(...fetta);
+  }
+  return [...r, ...venduti];
+};
 const griglia = () => {
   scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; pag = 1; griglia(); });
   const cerca = gruppo => P.filter(p => (cat === 'Tutti' || p.c === cat) && trova(p, gruppo));
   let visti = cerca(false);
   if (!visti.length) visti = cerca(true); // solo se serve guarda anche il nome del gruppo
   $('vuoto').replaceChildren(...(visti.length ? [] : T.commissione ? ['Non ho trovato niente. Prova con un’altra parola, oppure ', el('a', { href: '#commissione', textContent: 'chiedimelo su commissione' }), '.'] : ['Non ho trovato niente. Prova con un’altra parola.']));
+  visti = ordina(visti);
   const tot = Math.ceil(visti.length / PER_PAGINA);
   pag = Math.min(pag, Math.max(tot, 1));
   const vai = n => { pag = n; griglia(); $('lavori').scrollIntoView(); $('pag').querySelector('[aria-current]')?.focus({ preventScroll: true }); };

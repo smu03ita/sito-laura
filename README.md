@@ -67,6 +67,7 @@ Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempr
 | `colori` | testata, pulsanti e sfondo |
 | `categorie` | aggiunge, rinomina, elimina |
 | `primo piano` | mostra e cambia le tre foto in alto |
+| `venduti` / `3 venduti per pagina` | quanti lavori venduti si vedono in mezzo agli altri in ogni pagina (all'inizio 2); gli altri vanno in fondo |
 | `statistiche` | visite, tempo medio, lavori più aperti, chi ha premuto per scrivere. Solo totali anonimi |
 | `contatti` | mostra i contatti e chi si vede |
 | `whatsapp di Laura 333 1234567` | salva o cambia un contatto (anche `telegram di…`, `email di…`) |

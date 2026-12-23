@@ -44,8 +44,8 @@ export async function prepara(env) {
 }
 
 export async function impostazioni(env) {
-  const o = { nome: 'Creazioni Mamy', chi: '', prova: '1', dominio: '' };
-  for (const r of await tutti(env, `SELECT k,v FROM impostazioni WHERE k IN('nome','chi','prova','dominio')`)) o[r.k] = r.v;
+  const o = { nome: 'Creazioni Mamy', chi: '', prova: '1', dominio: '', venduti: '2' };
+  for (const r of await tutti(env, `SELECT k,v FROM impostazioni WHERE k IN('nome','chi','prova','dominio','venduti')`)) o[r.k] = r.v;
   return o;
 }
 export const leggi = async (env, k) => (await uno(env, `SELECT v FROM impostazioni WHERE k=?`, k))?.v ?? null;

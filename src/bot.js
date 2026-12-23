@@ -61,7 +61,7 @@ async function entra({ env, m, di }) {
 
 const menu = di => di('Per mettere un lavoro sul sito mandami le foto e dimmi cos’è, scrivendo o con un vocale.\n\nPer il resto premi qui sotto.', {
   bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi e sezioni' }, { id: 'altro', t: 'Altro' }] });
-const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'visite', t: 'Statistiche' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
+const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'venduti', t: 'Venduti sul sito' }, { id: 'visite', t: 'Statistiche' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
 
 const AIUTO = `Puoi chiedermi le cose a parole tue, scrivendo o con un vocale. Per esempio:
 
@@ -84,7 +84,7 @@ Sito
 • aggiungi la categoria Bomboniere
 • mandami una foto con scritto “foto per il chi sono”
 
-Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”, “statistiche”.
+Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”, “statistiche”, “venduti”.
 
 Altro: “invita” fa entrare un’altra persona, “persone” mostra chi può usare il bot, “annulla” lascia stare, “sito pronto” toglie la scritta di prova.
 
@@ -152,6 +152,8 @@ async function comando({ env, m, di, base, sito }) {
   if (/^(aiuto|help)$/.test(p)) return await di(AIUTO), true;
   if (/^(lista|prodotti|i miei lavori)$|\bmiei prodotti\b/.test(p)) return await lista(env, di, 0), true;
   if (/\bprimo piano\b|\bin evidenza\b|^vetrina$/.test(p)) return await primiScritti(env, di, sito, p), true;
+  const quanti = p.match(/^(?:i |lavori |prodotti )*venduti(?: sul sito)?$|^(?:mostra|metti|fai vedere|tieni|lascia|imposta)?\s*(\d+|nessun[oi]?|zero|un[oa]?|due|tre|quattro|cinque)?\s*(?:lavori |prodotti )?venduti (?:per|in|su|a) (?:ogni |una |tutte le )?pagin[ae]$/);
+  if (quanti) return await venduti(env, di, sito, quanti[1] ? { nessuno: 0, nessuni: 0, nessun: 0, zero: 0, un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5 }[quanti[1]] ?? Number(quanti[1]) : null), true;
   const nota = p.match(/^(togli|leva|elimina|metti|rimetti|aggiungi)\b(?=.*\b(?:nota|scritta|frase)\b)(?=.*\b(?:ai|ia|intelligenza artificiale)\b)/);
   if (nota) return await notaScritta(env, di, /togli|leva|elimina/.test(nota[1]), p), true;
   if (/^(testi|sezioni|testi del sito|le sezioni|cambia (?:i )?testi|modifica (?:il )?sito)$/.test(p)) return await sezioni(env, di), true;
@@ -561,6 +563,15 @@ async function primiScritti(env, di, sito, testo) {
   return di('Quale di questi?', { bottoni: intero.slice(0, 10).map(p => ({ id: 'primo:' + p.id, t: p.titolo })), elenco: 'Scegli il lavoro' });
 }
 
+// quanti lavori venduti si vedono in mezzo agli altri, in ogni pagina
+const n0 = t => (/^venduti:\d+$/.test(t) ? Number(t.split(':')[1]) : null);
+async function venduti(env, di, sito, n) {
+  if (n !== null && n > 5) return di('Al massimo 5 per pagina, altrimenti si vedono poco quelli disponibili.');
+  if (n !== null) await scrivi(env, 'venduti', String(n));
+  const ora = Number((await impostazioni(env)).venduti), tot = (await uno(env, `SELECT COUNT(*) n FROM prodotti WHERE stato='venduto'`)).n;
+  return di(`${n !== null ? 'Fatto! ' : ''}Lavori segnati come venduti: ${tot}.\n${ora ? `In ogni pagina se ne vedono al massimo ${ora}, in mezzo a quelli disponibili. Gli altri sono in fondo.` : 'Sono tutti in fondo, dopo quelli disponibili.'}\n\n${sito}\n\nQuanti per pagina?`, { bottoni: [0, 1, 2, 3].map(x => ({ id: 'venduti:' + x, t: x ? `${x} per pagina` : 'Tutti in fondo' })), elenco: 'Quanti' });
+}
+
 // "togli la nota AI dal runner e dalla copertina": propone i lavori trovati, si cambia toccando il pulsante
 async function notaScritta(env, di, togli, testo) {
   const l = await tutti(env, `SELECT id,titolo,amb FROM prodotti WHERE stato!='tolto' AND amb=? ORDER BY id DESC`, togli ? 1 : 0);
@@ -585,6 +596,7 @@ async function bottone({ env, m, di, base, sito }) {
   const [a, id, n] = m.testo.split(':'), num = Number(id);
   if (a === 'lista') return lista(env, di, num || 0);
   if (a === 'contatti') return contatti(env, di);
+  if (a === 'venduti') return venduti(env, di, sito, n0(m.testo));
   if (a === 'visite') return di(await statistiche(env));
   if (a === 'aiuto') return di(AIUTO);
   if (a === 'via') {

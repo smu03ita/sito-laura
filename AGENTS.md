@@ -52,7 +52,7 @@ Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
 | `prodotti` | `stato`: `online`, `venduto`, `tolto` (nascosto, non cancellato). `foto`: JSON di percorsi. `amb`: 1 se la foto è ambientata |
 | `bozze` | lavori in preparazione. `stato`: `raccolta` → `anteprima` → `fatta` oppure `annullata`. `prodotto` valorizzato = modifica di uno esistente |
 | `bozza_foto` | foto di una bozza |
-| `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `sezioni` (quelle aggiunte: `[{id, titolo, testo, foto, dopo}]`), `colori`, `categorie` (`[{n, da}]`: `da` è il nome di partenza, serve alle parole chiave), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
+| `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `sezioni` (quelle aggiunte: `[{id, titolo, testo, foto, dopo}]`), `colori`, `categorie` (`[{n, da}]`: `da` è il nome di partenza, serve alle parole chiave), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `venduti` (quanti per pagina, da 0 a 5; ordine in `ordina` di `sito.js`), `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
 | `persone` | chi può usare il bot. `chat` è `tg:<id>` oppure `wa:<numero>` |
 | `visti` | messaggi già gestiti, contro i doppioni |
 | `conteggi` | statistiche: totali per `giorno` e `cosa` (`visita`, `tempo` in secondi, `apre:<id>`, `scrive:<id>`…). Mai dati di chi visita |

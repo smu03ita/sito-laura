@@ -210,6 +210,12 @@ await app.scheduled({}, env);
   await tasto(env, 'p:6'); assert.ok(tasti().includes('nota:6'));
   assert.match(await (await app.fetch(new Request(B + '/sitemap.xml'), env, {})).text(), /<loc>https:\/\/prova\.x\.workers\.dev\/<\/loc>/);
   await pagina(env, 'https://esempio.it'); const w = await pagina(env, 'https://www.esempio.it'); assert.equal(w.status, 301); assert.equal(w.headers.get('location'), 'https://esempio.it/'); }
+{ // venduti per pagina
+  const env = mondo(); await tg(env, { text: '/start ABCDEFGH' }); const V = async () => JSON.parse((await (await pagina(env)).text()).match(/id="dati">(.*?)<\/script>/s)[1]).V;
+  assert.equal(await V(), 2); await tg(env, { text: 'venduti' }); assert.match(ult(), /massimo 2/); assert.deepEqual(tasti(), ['venduti:0', 'venduti:1', 'venduti:2', 'venduti:3']);
+  await tasto(env, 'venduti:3'); assert.equal(await V(), 3); await tg(env, { text: 'Metti 1 venduti per pagina' }); assert.equal(await V(), 1);
+  for (const [t, n] of [['due venduti per pagina', 2], ['mostra tre prodotti venduti in ogni pagina', 3], ['nessuno venduti per pagina', 0]]) { await tg(env, { text: t }); assert.equal(await V(), n, t); }
+  await tg(env, { text: '9 venduti per pagina' }); assert.match(ult(), /massimo 5/); assert.equal(await V(), 0); await tasto(env, 'venduti'); assert.match(ult(), /tutti in fondo/); }
 { // statistiche
   const env = mondo(), c = (b, o = B) => app.fetch(new Request(B + '/conta', { method: 'POST', body: JSON.stringify(b), headers: { origin: o } }), env, {});
   await tg(env, { text: '/start ABCDEFGH' }); await tg(env, { text: 'statistiche' }); assert.match(ult(), /ancora visite/);

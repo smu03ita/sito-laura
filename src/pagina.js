@@ -5,11 +5,11 @@ const righe = s => e(s).replace(/\n/g, '<br>');
 const elenco = s => s.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14);
 
 // Cambia insieme a sito.css e sito.js, così i telefoni non mescolano file vecchi e nuovi. Se è da aggiornare, `npm test` dice il valore giusto.
-export const VERSIONE = 'bef69385';
+export const VERSIONE = '302dc88c';
 export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tinte, extra) {
   const P = prodotti.map(p => ({ id: p.id, n: p.titolo, d: p.testo, c: p.categoria, f: JSON.parse(p.foto), amb: p.amb, venduto: p.stato === 'venduto' }));
   const vetrina = [...primi.map(id => P.find(p => p.id === id)), ...P.filter(p => p.venduto)].slice(0, 3);
-  const dati = JSON.stringify({ P, C: contatti.map(({ nome, whatsapp, telegram, email }) => ({ nome, whatsapp, telegram, email })), T: { voci: elenco(T.com_voci), dati: elenco(T.com_dati), lavoro: T.msg_lavoro, venduto: T.msg_venduto, ciao: T.msg_ciao, commissione: !via.includes('commissione') } }).replace(/</g, '\\u003c');
+  const dati = JSON.stringify({ P, V: Number(i.venduti ?? 2), C: contatti.map(({ nome, whatsapp, telegram, email }) => ({ nome, whatsapp, telegram, email })), T: { voci: elenco(T.com_voci), dati: elenco(T.com_dati), lavoro: T.msg_lavoro, venduto: T.msg_venduto, ciao: T.msg_ciao, commissione: !via.includes('commissione') } }).replace(/</g, '\\u003c');
   const img = p => `<img src="${e(p.f[0])}" alt="${e(p.n)}">`;
   const frase = T.frase, si = k => !via.includes(k);
   const mie = extra.filter(x => si(x.id));
