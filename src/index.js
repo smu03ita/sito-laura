@@ -40,7 +40,7 @@ export default {
       if (via === '/sitemap.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${u.origin}/</loc></url></urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
       if (via !== '/') return Response.redirect(u.origin + '/', 302);
       await prepara(env);
-      const [i, r, primi, T, chiuse, ritratto, tinte, sez, p] = await Promise.all([impostazioni(env), rubrica(env), leggiPrimi(env), testi(env), nascoste(env), leggi(env, 'ritratto'), colori(env), extra(env), tutti(env, `SELECT id,titolo,testo,categoria,foto,amb,stato FROM prodotti WHERE stato!='tolto' ORDER BY id DESC LIMIT 300`)]);
+      const [i, r, primi, T, chiuse, ritratto, tinte, sez, p] = await Promise.all([impostazioni(env), rubrica(env), leggiPrimi(env), testi(env), nascoste(env), leggi(env, 'ritratto'), colori(env), extra(env), tutti(env, `SELECT id,titolo,testo,categoria,foto,amb,stato FROM prodotti WHERE stato!='tolto' ORDER BY id DESC LIMIT 600`)]);
       // Il primo dominio vero che funziona diventa l'indirizzo ufficiale; quello gratuito ci rimanda.
       const gratis = /(\.workers\.dev|^localhost|^127\.0\.0\.1)$/.test(u.hostname);
       if (!gratis && !i.dominio) await scrivi(env, 'dominio', u.hostname);

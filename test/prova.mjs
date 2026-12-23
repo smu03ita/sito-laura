@@ -196,6 +196,10 @@ await app.scheduled({}, env);
 { const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { VERSIONE } = await import('../src/pagina.js');
   const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));
   const v = h.digest('hex').slice(0, 8); assert.equal(VERSIONE, v, `sito.css o sito.js sono cambiati: in src/pagina.js metti VERSIONE = '${v}'`); }
+{ // 500 lavori si vedono tutti
+  const env = mondo(); await pagina(env);
+  for (let i = 0; i < 500; i++) env.db.prepare(`INSERT INTO prodotti(titolo,testo,categoria,foto,creato) VALUES(?,?,?,?,1)`).run('Lavoro ' + i, 'Testo', 'Altro', '["/foto/x"]');
+  assert.equal(JSON.parse((await (await pagina(env)).text()).match(/id="dati">(.*?)<\/script>/s)[1]).P.length, 508); }
 { // nota AI, si toglie e si mette
   const env = mondo(); await tg(env, { text: '/start ABCDEFGH' });
   const amb = id => env.db.prepare('SELECT amb FROM prodotti WHERE id=?').get(id).amb;

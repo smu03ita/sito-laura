@@ -122,7 +122,7 @@ La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versi
 
 ## Limiti noti
 - Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.
-- La pagina riceve al massimo 300 lavori e ne mostra 20 per volta. `capisci` conosce i 200 più recenti.
+- La pagina riceve al massimo 600 lavori (circa 0,4 ms di CPU e 230 KB) e ne mostra 20 per volta. `capisci` conosce i 200 più recenti.
 - Le foto sostituite o dei lavori tolti restano in KV.
 - Tutti quelli in `persone` hanno gli stessi poteri.
 - Non c'è una copia di sicurezza automatica delle foto.
