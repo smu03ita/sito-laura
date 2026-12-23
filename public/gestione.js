@@ -26,7 +26,8 @@ const lavora = async (bot, dice, fa) => {
   bot.disabled = true; bot.textContent = dice;
   try { await fa(t => { bot.textContent = t; }); } catch (x) { avviso(x.message); } finally { bot.disabled = false; bot.textContent = prima; }
 };
-const mostra = (...f) => { qui.replaceChildren(...f); scrollTo(0, 0); };
+const zitto = () => { clearTimeout(timer); $('avviso').replaceChildren(); };
+const mostra = (...f) => { qui.replaceChildren(...f.filter(Boolean)); scrollTo(0, 0); };
 
 /* ---------- entrare ---------- */
 // La password resta nel browser: al sito arriva solo una chiave ricavata con molti calcoli, difficile da indovinare.
@@ -42,7 +43,7 @@ function ingresso(link) {
   $('mio').hidden = true;
   if (link) {
     const vai = b('Entra', () => lavora(vai, 'Un momento…', async () => { await api('link', { t: link }); history.replaceState(null, '', '/gestione'); await inizio(true); }), 'b grande');
-    return mostra(el('section', { className: 'stretto' }, el('h1', { textContent: 'Benvenuta' }), el('p', { textContent: 'Da qui metti i tuoi lavori sul sito. Premi Entra: questo telefono resterà collegato e non dovrai rifarlo.' }), vai));
+    return mostra(el('section', { className: 'stretto' }, el('h1', { textContent: 'Ciao!' }), el('p', { textContent: 'Da qui metti i tuoi lavori sul sito. Premi Entra: questo telefono resterà collegato e non dovrai rifarlo.' }), vai));
   }
   const vai = el('button', { className: 'b grande', textContent: 'Entra' });
   const f = el('form', { onsubmit: ev => { ev.preventDefault(); lavora(vai, 'Un momento…', async () => { const m = $('email').value; await api('entra', { email: m, chiave: await chiave(m, $('parola').value) }); await inizio(); }); } },
@@ -86,6 +87,7 @@ async function prepara(file) {
 }
 const cambiata = () => aperto && JSON.stringify([aperto.titolo, aperto.testo, aperto.categoria, aperto.amb, aperto.foto.map(f => f.src)]) !== aperto.prima;
 function scheda(p, storia = true) {
+  zitto();
   $('mio').hidden = true;
   const s = aperto = { id: p?.id, titolo: p?.titolo || '', testo: p?.testo || '', categoria: p?.categoria || '', amb: !!p?.amb, foto: (p?.foto || []).map(src => ({ src })) };
   s.prima = JSON.stringify([s.titolo, s.testo, s.categoria, s.amb, s.foto.map(f => f.src)]);
@@ -119,7 +121,7 @@ function scheda(p, storia = true) {
   const amb = el('label', { className: 'spunta' }, el('input', { type: 'checkbox', checked: s.amb, onchange: ev => { s.amb = ev.target.checked; } }), 'La foto è ambientata con l’intelligenza artificiale');
   const cambia = async (bot, stato, detto) => lavora(bot, 'Un momento…', async () => {
     const vecchio = p.stato, titolo = p.titolo, manda = async x => { await api('stato', { id: p.id, stato: x }); await ricarica(); };
-    await manda(stato); chiudi(); avviso(`“${titolo}” ${detto}.`, () => manda(vecchio).catch(x => avviso(x.message)));
+    await manda(stato); chiudi(); avviso(`“${titolo}” ${detto}.`, () => manda(vecchio).then(elenco, x => avviso(x.message)));
   });
   const azioni = p ? el('section', { className: 'azioni' }, el('h2', { textContent: 'Cos’altro vuoi fare?' }), el('div', { className: 'due' }, ...(p.stato === 'online'
     ? [['Segna come venduto', 'venduto', 'è segnato come venduto'], ['Togli dal sito', 'tolto', 'non è più sul sito']]
@@ -134,6 +136,7 @@ function scheda(p, storia = true) {
 function anteprima(s) {
   const manca = !s.foto.length ? 'Manca la foto.' : !s.titolo.trim() ? 'Manca il nome del lavoro.' : !s.testo.trim() ? 'Manca la descrizione.' : !s.categoria ? 'Scegli il gruppo.' : '';
   if (manca) return avviso(manca);
+  zitto();
   const d = el('dialog', { ariaLabel: 'Anteprima', onclose: () => d.remove() });
   const vai = b(s.id ? 'Salva' : 'Pubblica', () => lavora(vai, 'Un momento…', async dico => {
     const nuove = s.foto.filter(f => f.blob && !f.via);
@@ -156,6 +159,7 @@ addEventListener('beforeunload', ev => { if (cambiata()) ev.preventDefault(); })
 
 /* ---------- il mio accesso ---------- */
 function accesso() {
+  zitto();
   $('mio').hidden = true; history.pushState({ scheda: 1 }, '');
   const vai = el('button', { className: 'b', textContent: D.io.email ? 'Cambia' : 'Salva' });
   const f = el('form', { onsubmit: ev => { ev.preventDefault(); const m = $('email').value, w = $('parola').value; if (w.length < 10) return avviso('La password deve avere almeno 10 caratteri.');

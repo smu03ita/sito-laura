@@ -9,6 +9,11 @@ const TABELLE = [
   `CREATE TABLE IF NOT EXISTS persone(chat TEXT PRIMARY KEY, nome TEXT NOT NULL, quando INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS visti(id TEXT PRIMARY KEY, quando INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS conteggi(giorno TEXT NOT NULL, cosa TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(giorno, cosa))`,
+  // pagina di gestione: di link, sessioni e password c'è solo l'impronta
+  `CREATE TABLE IF NOT EXISTS accessi(id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, email TEXT UNIQUE, sale TEXT, parola TEXT, google TEXT UNIQUE, gmail TEXT, creato INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sessioni(h TEXT PRIMARY KEY, accesso INTEGER NOT NULL, fino INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS links(h TEXT PRIMARY KEY, accesso INTEGER NOT NULL, fino INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS tentativi(k TEXT PRIMARY KEY, n INTEGER NOT NULL, fino INTEGER NOT NULL)`,
 ];
 
 // I lavori della prova: si modificano e si tolgono dal bot come tutti gli altri.

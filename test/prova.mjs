@@ -8,12 +8,13 @@ import { segreto } from '../src/canali.js';
 import { togliPrezzo, indovina } from '../src/ai.js';
 
 const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-let inviati = [];
+let inviati = [], tokenGoogle;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (url.includes('/getFile')) return Response.json({ result: { file_path: 'a.jpg' } });
   if (url.includes('/file/bot') || url === 'https://lookaside/x') return new Response(JPG);
   if (/graph\.facebook\.com\/v26\.0\/media/.test(url)) return Response.json({ url: 'https://lookaside/x' });
+  if (url === 'https://oauth2.googleapis.com/token') return Response.json(tokenGoogle(o.body));
   if (url.endsWith('/getMe')) return Response.json({ ok: true, result: { username: 'prova_bot' } });
   inviati.push({ url, ...JSON.parse(o.body) });
   return Response.json({ ok: true });
@@ -194,8 +195,8 @@ assert.equal((await app.fetch(new Request(B + '/collega?c=NO'), env, {})).status
 env.NOME_BOT = 'Creazioni Prova'; h = await (await app.fetch(new Request(B + '/collega?c=ABCDEFGH'), env, {})).text(); assert.match(h, /t\.me\/prova_bot\?start=ABCDEFGH/); assert.ok(!h.includes(SEG)); assert.equal(inviati.at(-1).secret_token, SEG); assert.equal(inviati.at(-2).name, 'Creazioni Prova'); assert.match(h, /ora si chiama/);
 await app.scheduled({}, env);
 { const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { VERSIONE } = await import('../src/pagina.js');
-  const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));
-  const v = h.digest('hex').slice(0, 8); assert.equal(VERSIONE, v, `sito.css o sito.js sono cambiati: in src/pagina.js metti VERSIONE = '${v}'`); }
+  const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js', 'gestione.css', 'gestione.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));
+  const v = h.digest('hex').slice(0, 8); assert.equal(VERSIONE, v, `un file css o js in public è cambiato: in src/pagina.js metti VERSIONE = '${v}'`); }
 { // 500 lavori si vedono tutti
   const env = mondo(); await pagina(env);
   for (let i = 0; i < 500; i++) env.db.prepare(`INSERT INTO prodotti(titolo,testo,categoria,foto,creato) VALUES(?,?,?,?,1)`).run('Lavoro ' + i, 'Testo', 'Altro', '["/foto/x"]');
@@ -210,6 +211,52 @@ await app.scheduled({}, env);
   await tasto(env, 'p:6'); assert.ok(tasti().includes('nota:6'));
   assert.match(await (await app.fetch(new Request(B + '/sitemap.xml'), env, {})).text(), /<loc>https:\/\/prova\.x\.workers\.dev\/<\/loc>/);
   await pagina(env, 'https://esempio.it'); const w = await pagina(env, 'https://www.esempio.it'); assert.equal(w.status, 301); assert.equal(w.headers.get('location'), 'https://esempio.it/'); }
+{ // pagina di gestione
+  const env = mondo(), G = B + '/gestione', chiave = 'ab'.repeat(32);
+  let bis = '';
+  const segna = r => { for (const c of r.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split('='); assert.match(c, /HttpOnly; Secure; SameSite=Lax/); if (k === '__Host-gestione') bis = v ? `${k}=${v}` : ''; } return r; };
+  const api = async (cosa, corpo = {}, h = {}) => { const r = segna(await app.fetch(new Request(`${G}/api/${cosa}`, { method: 'POST', body: Buffer.isBuffer(corpo) ? corpo : JSON.stringify(corpo), headers: { origin: B, cookie: bis, 'cf-connecting-ip': '1.2.3.4', ...h } }), env, {})); return [r.status, await r.json()]; };
+  await tg(env, { text: '/start ABCDEFGH' });
+  const g = await app.fetch(new Request(G), env, {}); assert.equal(g.status, 200); assert.match(g.headers.get('content-security-policy'), /default-src 'self'/); assert.ok(!(await g.text()).includes('Google'));
+  for (const c of ['dati', 'salva', 'stato', 'testo', 'account', 'foto', 'esci']) assert.equal((await api(c))[0], 401, c);
+  // link dal bot: vale una volta sola, e solo l'ultimo
+  await tg(env, { text: 'pagina admin' }); assert.match(ult(), /nessuno/); assert.deepEqual(tasti(), ['entra:0']);
+  const link = () => inviati.map(x => x.text?.match?.(/#entra=([0-9a-f]{64})/)?.[1]).filter(Boolean).at(-1);
+  await tg(env, { text: 'link per laura' }); const vecchio = link(); await tg(env, { text: 'Crea un link per Laura' }); const t = link(); assert.notEqual(t, vecchio);
+  assert.ok(!JSON.stringify(env.db.prepare('SELECT * FROM links').all()).includes(t), 'nel database solo l’impronta');
+  assert.equal((await api('link', { t: vecchio }))[0], 403); assert.equal((await api('link', { t }, { origin: 'https://altro.it' }))[0], 403);
+  assert.equal((await api('link', { t }))[0], 200); const laura = bis; assert.equal((await api('link', { t }))[0], 403); bis = laura;
+  let [, d] = await api('dati'); assert.equal(d.io.nome, 'Laura'); assert.equal(d.P.length, 8); assert.equal(d.conGoogle, false);
+  // foto e lavoro nuovo
+  assert.equal((await api('foto', Buffer.from('<svg>')))[0], 400); const [, f] = await api('foto', JPG); assert.match(f.foto, /^\/foto\//);
+  assert.equal((await api('salva', { titolo: 'X', testo: 'Y', categoria: 'Borse', foto: ['https://altro.it/a.jpg', '/foto/../x'] }))[0], 400);
+  const [, n] = await api('salva', { titolo: 'Borsa <b>blu</b>', testo: 'In cotone, 20 euro.', categoria: 'Borse', foto: [f.foto] }); assert.ok(n.prezzo);
+  let h = await (await pagina(env)).text(); assert.ok(h.includes('Borsa \\u003cb>blu')); assert.ok(!h.includes('20 euro'));
+  const suo = async () => (await api('dati'))[1].P.find(p => p.id === n.id);
+  await api('salva', { id: n.id, titolo: 'Borsa blu', testo: 'In cotone.', categoria: 'Boh', foto: [f.foto], amb: true }); assert.deepEqual(await suo(), { id: n.id, titolo: 'Borsa blu', testo: 'In cotone.', categoria: 'Altro', foto: [f.foto], amb: 1, stato: 'online', alto: true });
+  await api('salva', { id: 1, titolo: 'Collo', testo: 'Nero.', categoria: 'Altro', foto: ['/foto-prova/collo.jpg'] }); assert.equal((await api('dati'))[1].P.find(p => p.id === 1).titolo, 'Collo');
+  await api('stato', { id: n.id, stato: 'tolto' }); assert.ok(!(await (await pagina(env)).text()).includes('Borsa blu')); assert.equal((await api('alto', { id: n.id }))[0], 400); await api('stato', { id: n.id, stato: 'online' }); assert.equal((await api('stato', { id: n.id, stato: 'x' }))[0], 400);
+  await api('alto', { id: 3 }); assert.ok((await api('dati'))[1].P.find(p => p.id === 3).alto); assert.ok((await api('testo', { titolo: 'borsa', testo: 'di lana verde' }))[1].testo);
+  assert.equal((await api('constructor'))[0], 404);
+  // email e password
+  assert.equal((await api('account', { email: 'laura@esempio.it', chiave: 'corta' }))[0], 400); assert.equal((await api('account', { email: 'Laura@Esempio.it', chiave }))[0], 200);
+  assert.ok(!JSON.stringify(env.db.prepare('SELECT * FROM accessi').all()).includes(chiave)); bis = '';
+  assert.equal((await api('entra', { email: 'laura@esempio.it', chiave: 'cd'.repeat(32) }))[0], 403); assert.equal((await api('entra', { email: 'laura@esempio.it', chiave }))[0], 200); assert.equal((await api('dati'))[0], 200);
+  for (let i = 0; i < 10; i++) await api('entra', { email: 'laura@esempio.it', chiave: 'cd'.repeat(32) }, { 'cf-connecting-ip': '9.9.9.' + i }); assert.equal((await api('entra', { email: 'laura@esempio.it', chiave }, { 'cf-connecting-ip': '8.8.8.8' }))[0], 429, 'troppi tentativi');
+  // Google: solo gli account già collegati
+  Object.assign(env, { GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'cs' }); assert.match(await (await app.fetch(new Request(G), env, {})).text(), /data-google="1"/);
+  const conGoogle = async (sub, collega, storto = {}) => {
+    const v = await app.fetch(new Request(G + '/google' + (collega ? '?collega=1' : '')), env, {}), q = new URL(v.headers.get('location')).searchParams, passo = v.headers.get('set-cookie').split(';')[0];
+    tokenGoogle = c => { assert.equal(c.get('client_secret'), 'cs'); return { id_token: 'x.' + Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'cid', exp: Date.now() / 1000 + 60, nonce: q.get('nonce'), sub, email: 'l@gmail.it', ...storto })).toString('base64url') + '.y' }; };
+    return segna(await app.fetch(new Request(`${G}/google/ritorno?code=1&state=${storto.state || q.get('state')}`, { headers: { cookie: `${passo}; ${bis}` } }), env, {})).headers.get('location');
+  };
+  const dentro = bis; bis = ''; assert.match(await conGoogle('77'), /ignoto/); assert.equal(bis, ''); bis = dentro;
+  assert.match(await conGoogle('77', true), /google=ok/); bis = ''; for (const s of [{ aud: 'altro' }, { nonce: 'x' }, { iss: 'https://altro.it' }, { exp: 1 }, { state: 'x' }]) { assert.match(await conGoogle('77', false, s), /google=no/); assert.equal(bis, ''); }
+  assert.equal(await conGoogle('77'), G); assert.equal((await api('dati'))[1].io.google, 'l@gmail.it');
+  // blocco dal bot
+  await tg(env, { text: 'pagina di gestione' }); assert.match(ult(), /Laura: 3 dispositivi collegati, ha la password, ha Google/); await tasto(env, tasti()[1]); assert.equal((await api('dati'))[0], 401);
+  await tg(env, { text: 'link per me' }); assert.ok(inviati.some(x => /Ciao Samu!/.test(x.text || ''))); await api('link', { t: link() }); assert.equal((await api('dati'))[0], 200); await api('esci', { tutti: true }); assert.equal(bis, '');
+  await app.scheduled({}, env); }
 { // venduti per pagina
   const env = mondo(); await tg(env, { text: '/start ABCDEFGH' }); const V = async () => JSON.parse((await (await pagina(env)).text()).match(/id="dati">(.*?)<\/script>/s)[1]).V;
   assert.equal(await V(), 2); await tg(env, { text: 'venduti' }); assert.match(ult(), /massimo 2/); assert.deepEqual(tasti(), ['venduti:0', 'venduti:1', 'venduti:2', 'venduti:3']);

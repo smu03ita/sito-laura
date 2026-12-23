@@ -4,6 +4,7 @@ import { registro, extra, salvaExtra, MAX_SEZIONI, testi, pulisci, salvaTesto, n
 import { componi, correggi, capisci, trascrivi, semplice, haPrezzo, indovina } from './ai.js';
 import { PARTI, NOMI, completi, adatta, daTesto } from './colori.js';
 import { statistiche } from './conta.js';
+import { creaLink, elencoAccessi, blocca } from './gestione.js';
 import { canale, telegram, uguali } from './canali.js';
 
 const ATTESA = 4000;              // quanto aspettare altre foto o parole prima di rispondere
@@ -61,7 +62,7 @@ async function entra({ env, m, di }) {
 
 const menu = di => di('Per mettere un lavoro sul sito mandami le foto e dimmi cos’è, scrivendo o con un vocale.\n\nPer il resto premi qui sotto.', {
   bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi e sezioni' }, { id: 'altro', t: 'Altro' }] });
-const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'venduti', t: 'Venduti sul sito' }, { id: 'visite', t: 'Statistiche' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
+const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'venduti', t: 'Venduti sul sito' }, { id: 'accessi', t: 'Pagina di gestione' }, { id: 'visite', t: 'Statistiche' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
 
 const AIUTO = `Puoi chiedermi le cose a parole tue, scrivendo o con un vocale. Per esempio:
 
@@ -84,7 +85,7 @@ Sito
 • aggiungi la categoria Bomboniere
 • mandami una foto con scritto “foto per il chi sono”
 
-Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”, “statistiche”, “venduti”.
+Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”, “statistiche”, “venduti”, “pagina di gestione”.
 
 Altro: “invita” fa entrare un’altra persona, “persone” mostra chi può usare il bot, “annulla” lascia stare, “sito pronto” toglie la scritta di prova.
 
@@ -177,6 +178,11 @@ async function comando({ env, m, di, base, sito }) {
     if (link) await di(`Inoltra questo messaggio a chi vuoi far entrare:\n\nCiao! Da qui puoi aggiornare il sito. Apri il link con Telegram e premi Avvia:\n${link}`);
     return await di(`${link ? 'In alternativa al link, il' : 'Il'} codice è ${c}\n\nLa persona da far entrare deve scriverlo a questo bot, su Telegram o su WhatsApp. Vale una volta sola, per 24 ore. Potrà fare tutto quello che fai tu.`), true;
   }
+  // "link per Laura", "pagina admin", "crea l'accesso per Laura"
+  if (p.split(/\s+/).length < 9 && /\badmin\b|\bpagina (?:di )?gestione\b|^gestione$|^(?:(?:manda(?:mi)?|dammi|crea|fai|fammi|voglio|vorrei) )?(?:un |il |l[’'] ?)?(?:link|accesso)(?: nuovo)? (?:per|a) /.test(p)) {
+    const chi = p.match(/\b(?:per|a) (\p{L}{2,20})$/u)?.[1];
+    return await (chi && chi !== 'gestione' ? linkPagina(env, m, di, sito, chi === 'me' ? '' : chi) : accessi(env, di)), true;
+  }
   if (p === 'persone') return await persone(env, m, di), true;
   if (p === 'togli dominio') { await cancella(env, 'dominio'); return await di('Fatto: per ora vale l’indirizzo gratuito. Il prossimo dominio che colleghi a Cloudflare diventa quello ufficiale appena lo apri.'), true; }
   // "sì", "no" e "pubblica" scritti valgono come i pulsanti
@@ -242,6 +248,18 @@ async function persone(env, m, di) {
   const n = p => `${p.nome} (${p.chat.startsWith('tg:') ? 'Telegram' : 'WhatsApp'})`;
   await di('Possono usare il bot:\n\n' + l.map(p => n(p) + (p.chat === m.chat ? ' – sei tu' : '')).join('\n'),
     { bottoni: l.filter(p => p.chat !== m.chat).slice(0, 9).map(p => ({ id: 'via:' + p.r, t: 'Togli ' + n(p) })), elenco: 'Togli qualcuno' });
+}
+
+async function accessi(env, di) {
+  const l = await elencoAccessi(env);
+  const righe = l.map(a => `${a.nome}: ${a.dispositivi ? `${a.dispositivi} ${a.dispositivi === 1 ? 'dispositivo collegato' : 'dispositivi collegati'}` : 'nessun dispositivo collegato'}${a.email ? ', ha la password' : ''}${a.google ? ', ha Google' : ''}`);
+  return di(`La pagina di gestione serve a caricare e modificare i lavori dal browser, senza chat.\n\n${l.length ? righe.join('\n') : 'Non può ancora entrare nessuno.'}\n\nPer far entrare qualcuno scrivi, per esempio, “link per Laura”.`, {
+    bottoni: [...(l.length ? [] : [{ id: 'entra:0', t: 'Link per me' }]), ...l.slice(0, 5).flatMap(a => [{ id: 'entra:' + a.id, t: `Link per ${a.nome}` }, { id: 'blocca:' + a.id, t: `Blocca ${a.nome}` }])], elenco: 'Scegli' });
+}
+async function linkPagina(env, m, di, sito, nome) {
+  nome = (nome || (await uno(env, `SELECT nome FROM persone WHERE chat=?`, m.chat)).nome).replace(/^\p{Ll}/u, x => x.toUpperCase());
+  await di(`Ciao ${nome}! Da questo link metti i tuoi lavori sul sito. Aprilo sul tuo telefono e premi Entra:\n${await creaLink(env, nome, sito)}`);
+  return di(`Inoltra il messaggio qui sopra a ${nome}. Non aprirlo tu: vale una volta sola, per 7 giorni, e chi lo usa può cambiare i lavori sul sito. Se crei un altro link per ${nome}, questo smette di funzionare.`);
 }
 
 /* ---------- testi e sezioni del sito ---------- */
@@ -596,6 +614,9 @@ async function bottone({ env, m, di, base, sito }) {
   const [a, id, n] = m.testo.split(':'), num = Number(id);
   if (a === 'lista') return lista(env, di, num || 0);
   if (a === 'contatti') return contatti(env, di);
+  if (a === 'accessi') return accessi(env, di);
+  if (a === 'entra') return linkPagina(env, m, di, sito, num ? (await uno(env, `SELECT nome FROM accessi WHERE id=?`, num))?.nome : '');
+  if (a === 'blocca') { await blocca(env, num); return di('Fatto: non può più entrare nella pagina di gestione, da nessun dispositivo. Per farla rientrare crea un link nuovo.'); }
   if (a === 'venduti') return venduti(env, di, sito, n0(m.testo));
   if (a === 'visite') return di(await statistiche(env));
   if (a === 'aiuto') return di(AIUTO);
