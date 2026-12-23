@@ -47,7 +47,7 @@ Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
 | `prodotti` | `stato`: `online`, `venduto`, `tolto` (nascosto, non cancellato). `foto`: JSON di percorsi. `amb`: 1 se la foto è ambientata |
 | `bozze` | lavori in preparazione. `stato`: `raccolta` → `anteprima` → `fatta` oppure `annullata`. `prodotto` valorizzato = modifica di uno esistente |
 | `bozza_foto` | foto di una bozza |
-| `impostazioni` | chiave/valore: `nome`, `chi`, `prova`, `dominio`, `contatti`, `invito`, `attesa:<chat>`, `creato` |
+| `impostazioni` | chiave/valore: `nome`, `chi`, `prova`, `dominio`, `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
 | `persone` | chi può usare il bot. `chat` è `tg:<id>` oppure `wa:<numero>` |
 | `visti` | messaggi già gestiti, contro i doppioni |
 

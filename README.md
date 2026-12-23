@@ -44,6 +44,8 @@ Se la foto è creata o ambientata con l'AI, scrivi "foto ambientata": sulla sche
 | Messaggio | Cosa fa |
 |---|---|
 | `i miei prodotti` | elenco: segna venduto, modifica, togli |
+| `primo piano` | mostra e cambia le tre foto in alto |
+| `metti in primo piano le ghirlande` | le mette come foto grande; anche tre insieme, separate da virgole |
 | `annulla` | butta il lavoro che stai preparando |
 | `contatti` | mostra i contatti e chi si vede |
 | `whatsapp di Laura 333 1234567` | salva o cambia un contatto (anche `telegram di…`, `email di…`) |

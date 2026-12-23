@@ -1,5 +1,5 @@
 // La conversazione: uguale su Telegram e su WhatsApp.
-import { CATEGORIE, uno, tutti, fai, impostazioni, rubrica, salvaRubrica, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
+import { CATEGORIE, uno, tutti, fai, impostazioni, rubrica, salvaRubrica, leggiPrimi, primoPiano, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
 import { componi, correggi, trascrivi, semplice, haPrezzo, indovina } from './ai.js';
 import { canale, uguali } from './canali.js';
 
@@ -62,6 +62,8 @@ const menu = di => di('Per mettere un lavoro sul sito mandami le foto e dimmi co
 const AIUTO = `Cosa puoi scrivermi:
 
 i miei prodotti
+primo piano: le tre foto in alto
+metti in primo piano le ghirlande
 contatti
 whatsapp di Laura 333 1234567
 telegram di Laura @nomeutente
@@ -132,6 +134,7 @@ async function comando({ env, m, di, base, sito }) {
   if (/^(grazie( mille)?|ok|va bene|perfetto|👍|🙏)$/u.test(p)) return true;
   if (/^(aiuto|help)$/.test(p)) return await di(AIUTO), true;
   if (/^(lista|prodotti|i miei lavori)$|\bmiei prodotti\b/.test(p)) return await lista(env, di, 0), true;
+  if (/\bprimo piano\b|\bin evidenza\b|^vetrina$/.test(p)) return await primiScritti(env, di, sito, p), true;
   if (/^(contatti|i miei contatti)$/.test(p)) return await contatti(env, di), true;
   if (p === 'annulla') {
     const r = await fai(env, `UPDATE bozze SET stato='annullata' WHERE chat=? AND stato IN('raccolta','anteprima')`, m.chat);
@@ -280,12 +283,57 @@ async function fotoBozza(env, b) {
   return f.length || !b.prodotto ? f : JSON.parse((await uno(env, `SELECT foto FROM prodotti WHERE id=?`, b.prodotto)).foto);
 }
 
+/* ---------- primo piano: le tre foto in alto ---------- */
+const inVista = env => tutti(env, `SELECT id,titolo,stato FROM prodotti WHERE stato='online' ORDER BY id DESC`);
+const POSTI = ['Grande', 'Piccola in alto', 'Piccola in basso'];
+async function primi(env, di, sito, inizio = '') {
+  const l = await inVista(env), s = await leggiPrimi(env), v = primoPiano(l, s);
+  if (!v.length) return di('Non c’è ancora nessun lavoro da mettere in primo piano.');
+  return di(`${inizio}In primo piano adesso:\n\n${v.map((p, i) => `${i + 1}. ${POSTI[i]}: ${p.titolo}${s[i] === p.id ? '' : ' (automatico)'}`).join('\n')}\n\n${sito}\n\nQuale vuoi cambiare?`, {
+    bottoni: [...v.map((_, i) => ({ id: 'posto:' + i, t: `${i + 1}. ${POSTI[i]}` })), ...(s.some(Boolean) ? [{ id: 'auto', t: 'Scegli tu i più recenti' }] : [])], elenco: 'Cambia foto' });
+}
+async function mettiPrimo(env, posto, id) {
+  const s = await leggiPrimi(env), dove = s.indexOf(id);
+  if (dove >= 0) s[dove] = s[posto]; // era già lì: i due posti si scambiano
+  s[posto] = id;
+  await scrivi(env, 'primi', JSON.stringify(s));
+}
+async function davanti(env, id) { // diventa la foto grande, le altre scalano
+  const s = (await leggiPrimi(env)).filter(x => x !== id);
+  await scrivi(env, 'primi', JSON.stringify([id, ...s].slice(0, 3)));
+}
+const parole = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !/^(il|lo|la|le|gli|un|una|uno|di|del|della|dei|delle|da|con|per|in|al|ed|poi|ecco|foto|metti|mettere|mettimi|metta|voglio|vorrei|puoi|mostra|primo|piano|evidenza|prima|grande|anche|si)$/.test(w));
+function cerca(l, testo) {
+  const w = parole(testo);
+  if (!w.length) return [];
+  const con = f => l.filter(p => { const t = parole(p.titolo); return w.every(x => t.some(y => f(x, y))); });
+  const esatti = con((x, y) => x === y), uguale = esatti.filter(p => parole(p.titolo).length === w.length);
+  return uguale.length ? uguale : esatti.length ? esatti : con((x, y) => y.startsWith(x.length > 3 ? x.replace(/[aeiou]$/, '') : x));
+}
+async function primiScritti(env, di, sito, testo) {
+  const t = testo.replace(/\b(?:in |il )?primo piano\b|\bin evidenza\b|^vetrina$/g, ' ');
+  if (!parole(t).length) return primi(env, di, sito);
+  const l = await inVista(env), intero = cerca(l, t);
+  if (intero.length === 1) { await davanti(env, intero[0].id); return primi(env, di, sito, 'Fatto! '); }
+  const pezzi = t.split(/,|;|\be\b|\bpoi\b/).filter(x => parole(x).length);
+  if (!intero.length && pezzi.length > 1) {
+    const r = pezzi.slice(0, 3).map(x => cerca(l, x)), no = r.findIndex(x => x.length !== 1);
+    if (no >= 0) return di(r[no].length ? `“${pezzi[no].trim()}” può essere più di un lavoro. Dimmi il titolo più preciso, oppure scegli con i pulsanti scrivendo “primo piano”.` : `Non trovo “${pezzi[no].trim()}” tra i lavori disponibili. Scrivi “primo piano” per sceglierlo da un elenco.`);
+    const ids = [...new Set(r.map(x => x[0].id))], s = (await leggiPrimi(env)).filter(x => !ids.includes(x));
+    await scrivi(env, 'primi', JSON.stringify([...ids, ...s].slice(0, 3)));
+    return primi(env, di, sito, 'Fatto! ');
+  }
+  if (!intero.length) return di('Non trovo questo lavoro tra quelli disponibili. Scrivi “primo piano” per sceglierlo da un elenco.');
+  return di('Quale di questi?', { bottoni: intero.slice(0, 10).map(p => ({ id: 'primo:' + p.id, t: p.titolo })), elenco: 'Scegli il lavoro' });
+}
+
 /* ---------- prodotti ---------- */
 async function lista(env, di, da) {
   const l = await tutti(env, `SELECT id,titolo,stato FROM prodotti WHERE stato!='tolto' ORDER BY id DESC LIMIT 9 OFFSET ?`, da);
   if (!l.length) return di(da ? 'Non ce ne sono altri.' : 'Non c’è ancora nessun lavoro. Mandami una foto per iniziare.');
   const b = l.slice(0, 8).map(p => ({ id: 'p:' + p.id, t: (p.stato === 'venduto' ? '✓ ' : '') + p.titolo }));
   if (l.length > 8) b.push({ id: 'lista:' + (da + 8), t: 'Altri…' });
+  b.push({ id: 'primi', t: '★ Primo piano' });
   await di('Quale vuoi cambiare?' + (l.some(p => p.stato === 'venduto') ? '\n(✓ = venduto)' : ''), { bottoni: b, elenco: 'I miei prodotti' });
 }
 
@@ -297,6 +345,21 @@ async function bottone({ env, m, di, base, sito }) {
   if (a === 'via') {
     const r = await fai(env, `DELETE FROM persone WHERE rowid=? AND chat!=?`, num, m.chat);
     return di(r.meta.changes ? 'Fatto: non può più usare il bot.' : 'Era già stata tolta.');
+  }
+  if (a === 'primi') return primi(env, di, sito);
+  if (a === 'auto') { await cancella(env, 'primi'); return primi(env, di, sito, 'Fatto! Ora si vedono sempre i più recenti. '); }
+  if (a === 'posto') { // posto:quale:da dove parte l'elenco
+    const l = await inVista(env), da = Number(n) || 0;
+    const b = l.slice(da, da + 8).map(p => ({ id: `metti:${num}:${p.id}`, t: p.titolo }));
+    if (l.length > da + 8) b.push({ id: `posto:${num}:${da + 8}`, t: 'Altri…' });
+    if (da) b.push({ id: `posto:${num}:0`, t: 'Torna all’inizio' });
+    return di(`${POSTI[num] || POSTI[0]}: quale lavoro ci metto?`, { bottoni: b, elenco: 'Scegli il lavoro' });
+  }
+  if (a === 'metti' || a === 'primo') {
+    const p = await uno(env, `SELECT id FROM prodotti WHERE id=? AND stato='online'`, a === 'metti' ? Number(n) : num);
+    if (!p || (a === 'metti' && !(num >= 0 && num <= 2))) return di('Questo lavoro non è disponibile: venduto o tolto dal sito.');
+    await (a === 'metti' ? mettiPrimo(env, num, p.id) : davanti(env, p.id));
+    return primi(env, di, sito, 'Fatto! ');
   }
   if (a === 'usa') return usa(env, di, sito, id === 'tutti' ? id : num);
   if (a === 'dichi') {
@@ -325,7 +388,7 @@ async function bottone({ env, m, di, base, sito }) {
     if (!p) return di('Non trovo più questo lavoro.');
     const stato = s => fai(env, `UPDATE prodotti SET stato=? WHERE id=?`, s, num);
     if (a === 'p') return di(`${p.titolo}\n${p.testo}${p.stato === 'venduto' ? '\n\nSegnato come venduto.' : ''}`, { foto: base + JSON.parse(p.foto)[0],
-      bottoni: [p.stato === 'venduto' ? { id: 'disp:' + num, t: 'Di nuovo disponibile' } : { id: 'vend:' + num, t: 'Venduto' }, { id: 'mod:' + num, t: 'Modifica' }, { id: 'togli:' + num, t: 'Togli dal sito' }] });
+      bottoni: [p.stato === 'venduto' ? { id: 'disp:' + num, t: 'Di nuovo disponibile' } : { id: 'vend:' + num, t: 'Venduto' }, { id: 'mod:' + num, t: 'Modifica' }, { id: 'togli:' + num, t: 'Togli dal sito' }, ...(p.stato === 'online' ? [{ id: 'primo:' + num, t: '★ Primo piano' }] : [])] });
     if (a === 'vend') return await stato('venduto'), di(`“${p.titolo}” è segnato come venduto.`);
     if (a === 'disp') return await stato('online'), di(`“${p.titolo}” è di nuovo disponibile.`);
     if (a === 'togli') return await stato('tolto'), di(`“${p.titolo}” non è più sul sito.`, { bottoni: [{ id: 'rimetti:' + num, t: 'Rimettilo' }] });
@@ -347,6 +410,6 @@ async function bottone({ env, m, di, base, sito }) {
     let pid = b.prodotto;
     if (pid) await fai(env, `UPDATE prodotti SET titolo=?,testo=?,originale=?,categoria=?,foto=?,amb=? WHERE id=?`, b.titolo, b.testo, b.originale, b.categoria, foto, b.amb, pid);
     else pid = (await uno(env, `INSERT INTO prodotti(titolo,testo,originale,categoria,foto,amb,creato) VALUES(?,?,?,?,?,?,?) RETURNING id`, b.titolo, b.testo, b.originale, b.categoria, foto, b.amb, Date.now())).id;
-    return di(`${b.prodotto ? 'Salvato' : 'Fatto, è sul sito'}! Lo vedi qui:\n${sito}/#p${pid}`);
+    return di(`${b.prodotto ? 'Salvato' : 'Fatto, è sul sito'}! Lo vedi qui:\n${sito}/#p${pid}`, b.prodotto ? {} : { bottoni: [{ id: 'primo:' + pid, t: '★ Primo piano' }] });
   }
 }

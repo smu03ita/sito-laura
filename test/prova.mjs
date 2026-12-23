@@ -108,6 +108,19 @@ await tasto(env, vend); assert.ok((await (await pagina(env)).text()).includes('"
 await tasto(env, mod); await tg(env, { text: 'È in cotone morbido.' }); assert.match(ult(), /cotone/); assert.match(ult(), /Foto: 1/); await tasto(env, tasti()[0]); assert.match(ult(), /Salvato/);
 await tasto(env, togli); assert.ok(!(await (await pagina(env)).text()).includes('cotone morbido')); await tasto(env, tasti()[0]); assert.ok((await (await pagina(env)).text()).includes('cotone morbido'));
 
+// primo piano
+const alto = async () => [...(await (await pagina(env)).text()).match(/<div class="pics">.*?<\/div><\/div>/s)[0].matchAll(/alt="(.*?)"/g)].map(x => x[1]);
+const auto = await alto();
+await tg(env, { text: 'primo piano' }); assert.match(ult(), /automatico/); assert.deepEqual(tasti(), ['posto:0', 'posto:1', 'posto:2']);
+await tg(env, { text: 'Metti in primo piano la pochette' }); assert.equal((await alto())[0], 'Pochette con paillettes'); assert.equal((await alto()).length, 3);
+await tg(env, { text: 'in primo piano scialle a righe, borsa nera a treccia e bavaglini di natale' }); assert.deepEqual(await alto(), ['Scialle a righe', 'Borsa nera a treccia', 'Bavaglini di Natale']);
+await tg(env, { text: 'metti in evidenza lo scaldacollo' }); assert.match(ult(), /Quale di questi/); assert.equal(tasti().length, 2);
+await tg(env, { text: 'primo piano astronave' }); assert.match(ult(), /Non trovo/);
+await tasto(env, 'posto:1'); assert.equal(tasti()[0].split(':')[0], 'metti');
+await tasto(env, 'metti:0:8'); assert.deepEqual(await alto(), ['Borsa nera a treccia', 'Scialle a righe', 'Bavaglini di Natale']); // si scambiano
+await tasto(env, 'vend:8'); assert.ok(!(await alto()).includes('Borsa nera a treccia')); await tasto(env, 'primo:8'); assert.match(ult(), /non è disponibile/); await tasto(env, 'disp:8'); assert.equal((await alto())[0], 'Borsa nera a treccia');
+await tasto(env, 'auto'); assert.deepEqual(await alto(), auto);
+
 // la zia entra da WhatsApp con un invito
 await tg(env, { text: 'invita' }); const inv = ult().match(/[A-Z2-9]{8}/)[0];
 inviati = []; await wa(env, { type: 'text', text: { body: 'ciao' } }); assert.equal(inviati.length, 0);

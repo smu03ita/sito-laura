@@ -62,6 +62,16 @@ export async function rubrica(env) {
 }
 export const salvaRubrica = (env, l) => scrivi(env, 'contatti', JSON.stringify(l));
 
+// Primo piano: le tre foto in alto. Si salva [id|null, id|null, id|null]; i posti vuoti,
+// o di lavori venduti e tolti, li riempiono i più recenti.
+export const leggiPrimi = async env => { const l = JSON.parse(await leggi(env, 'primi') || '[]'); return [0, 1, 2].map(i => l[i] ?? null); };
+export function primoPiano(prodotti, scelti) {
+  const liberi = prodotti.filter(p => p.stato === 'online').sort((a, b) => b.id - a.id);
+  const fissi = scelti.map(id => liberi.find(p => p.id === id) || null);
+  const altri = liberi.filter(p => !fissi.includes(p));
+  return fissi.map(p => p || altri.shift()).filter(Boolean);
+}
+
 export function codice(n = 8) {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(n));
   return [...b].map(x => a[x % 32]).join('');

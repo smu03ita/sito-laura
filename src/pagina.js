@@ -1,9 +1,9 @@
 // La pagina del sito, scritta dal server con i dati aggiornati.
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-export function pagina(i, prodotti, base, contatti) {
+export function pagina(i, prodotti, base, contatti, primi) {
   const P = prodotti.map(p => ({ id: p.id, n: p.titolo, d: p.testo, c: p.categoria, f: JSON.parse(p.foto), amb: p.amb, venduto: p.stato === 'venduto' }));
-  const vetrina = [...P.filter(p => !p.venduto), ...P.filter(p => p.venduto)].slice(0, 3);
+  const vetrina = [...primi.map(id => P.find(p => p.id === id)), ...P.filter(p => p.venduto)].slice(0, 3);
   const dati = JSON.stringify({ P, C: contatti.map(({ nome, whatsapp, telegram, email }) => ({ nome, whatsapp, telegram, email })) }).replace(/</g, '\\u003c');
   const img = p => `<img src="${e(p.f[0])}" alt="${e(p.n)}">`;
   const frase = 'Guarda i lavori e, se uno ti piace, scrivimi. Ti rispondo io.';
