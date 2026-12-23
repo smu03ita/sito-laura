@@ -114,7 +114,9 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 | Nuovo comando | `comando` in `bot.js`, più `AIUTO` e la tabella nel README |
 
 ## Aspetto del sito
-La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versione scura) è quella scelta da Samuele. Il 23 dicembre 2026 è stata provata una versione più spigolosa, con il nome gigante (commit 954436f), e **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
+La grafica attuale è quella scelta da Samuele il 23 dicembre 2026: pulsanti a pillola con cucitura tratteggiata, bordo a pizzo sotto la testata (`public/pizzo.svg`), cuciture lungo le fasce colorate e sulla foto di Laura, foto con angoli poco arrotondati, misura sotto i lavori quando è nella descrizione, versione scura. Sul telefono le voci del menu sono sempre in vista in alto e scorrendo resta un tasto Menu fisso.
+
+Una versione più spigolosa con il nome gigante (commit 954436f) **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
 
 ## Limiti noti
 - Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.

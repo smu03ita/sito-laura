@@ -33,6 +33,8 @@ const trova = (p, gruppo) => {
   const dove = parole(`${p.n} ${p.d} ${gruppo ? p.c : ''}`);
   return parole($('q')?.value || '').every(w => { const r = w.length > 3 ? w.replace(/[aeiou]$/, '') : w; return dove.some(d => d.startsWith(r)); });
 };
+// La misura, se c'è nella descrizione, si legge già sotto la foto.
+const misura = t => t.match(/\d+(?:[.,]\d+)?\s*[×x]\s*\d+(?:[.,]\d+)?\s*cm|(?:diametro )?circa \d+\s*cm/i)?.[0] || '';
 const griglia = () => {
   scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; pag = 1; griglia(); });
   const cerca = gruppo => P.filter(p => (cat === 'Tutti' || p.c === cat) && trova(p, gruppo));
@@ -50,7 +52,7 @@ const griglia = () => {
   $('g').replaceChildren(...visti.slice((pag - 1) * PER_PAGINA, pag * PER_PAGINA).map((p, i) => {
     const s = el('span', { className: 'i' }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }));
     if (p.venduto) s.append(el('span', { className: 't', textContent: 'Venduto' }));
-    return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
+    return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), ...(p.venduto || misura(p.d) ? [el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : misura(p.d) })] : []));
   }));
 };
 const apri = p => {
