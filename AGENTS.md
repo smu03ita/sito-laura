@@ -140,5 +140,12 @@ Il logo in alto è testo vero (`logo` in `pagina.js`, `.logo` nel CSS): una paro
 - Tutti quelli in `persone` hanno gli stessi poteri.
 - Non c'è una copia di sicurezza automatica delle foto.
 
+## Stato tecnico (24 dicembre 2026)
+- Branch `main`, ultimo commit `57e2f7e` ("Cambiando pagina i lavori ripartono dall'alto"), pubblicato. `npm test` deve dire "Tutto bene.".
+- Verificato con browser simulati (telefono 390 px e computer 1100 px, foto caricate lentamente): cambio pagina riparte dal titolo "I lavori". Non verificato su iPhone reale.
+- Lo script di verifica con browser non è nel repository: per le prove grafiche scriverne uno di nuovo (Playwright) in una cartella fuori dal repository.
+- DNS: il dominio usa i nameserver Cloudflare. Le righe della posta non vanno cambiate senza chiedere a Samuele; la loro presenza nella zona Cloudflare non è stata confermata.
+- Nessuna chiave o ID di account è scritto qui: stanno su Cloudflare e su GitHub come Secret.
+
 ## Idea per ordini e spedizioni (non ancora fatta)
 Da avviare solo dopo il parere del commercialista: prezzo e disponibilità in `prodotti`, tabella `ordini`, pagamento ospitato da un fornitore esterno (nessun dato di carta nel Worker), conferma tramite il suo webhook firmato, avviso a Laura con indirizzo di spedizione. Per le etichette, anche di reso, era stato individuato Packlink PRO, all'inizio usato a mano. Serviranno anche privacy, condizioni di vendita e diritto di recesso.

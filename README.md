@@ -10,6 +10,7 @@ Sito vetrina per i lavori fatti a mano di Laura. Si aggiorna dalla **pagina admi
 | **Pagina admin**, con email e password | https://creazionimamy.it/gestione | chi ha un accesso |
 | **Link personale**, entra senza password | scrivi al bot `link per Laura` oppure `link per me` | solo la persona a cui lo mandi: vale una volta, per 7 giorni |
 | **Bot Telegram** | https://t.me/SitoLaura_bot | chi è stato invitato con `invita Laura` |
+| **Codice** (GitHub, privato) | https://github.com/smu03ita/sito-laura | chi lavora al codice: serve un accesso al repository |
 | Cloudflare (dove gira il sito) | https://dash.cloudflare.com | Samuele |
 | Register.it (dove è comprato il dominio) | https://www.register.it | Samuele |
 
@@ -30,7 +31,7 @@ I link personali **non si scrivono qui**: chi li ha può cambiare i lavori sul s
 | far entrare qualcuno nella pagina admin, o bloccarlo | – | `link per Laura`, `pagina di gestione` |
 | tornare in un altro momento con un altro telefono | **Il mio accesso**: email e password, o Google | `link per Laura` |
 
-## A che punto siamo (23 dicembre 2026)
+## A che punto siamo (24 dicembre 2026)
 
 | Cosa | Stato |
 |---|---|
@@ -143,6 +144,8 @@ Serve un numero per il bot **diverso** da quello di Laura. Per provare basta il 
 
 ## Il dominio
 `creazionimamy.it` è comprato su Register.it e gestito da Cloudflare (nameserver `dimitris` e `mina`). **Va rinnovato ogni anno su Register.it**, altrimenti il sito smette di aprirsi con questo indirizzo. Sono stati comprati anche `creazionemamy.it` e `creazionemamy.eu`, per ora non collegati.
+
+**La posta del dominio non va toccata alla cieca.** Le righe per le email (MX, SPF, DMARC, autoconfig, pop, ftp, authsmtp, autodiscover) sono rimaste quelle di prima. Prima di cambiare qualsiasi record DNS, verifica in Cloudflare > creazionimamy.it > DNS che ci siano ancora tutte, e chiedi a Samuele. Non è stato verificato che tutte siano presenti nella zona Cloudflare.
 
 Per cambiarlo: aggiungi quello nuovo a Cloudflare, collegalo in sito-laura > Settings > Domains & Routes, scrivi `togli dominio` al bot e apri il sito dal nuovo indirizzo.
 
