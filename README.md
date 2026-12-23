@@ -1,40 +1,114 @@
-# Il sito e il suo bot
+# Sito di Laura
 
-Il sito si aggiorna scrivendo a un bot, su Telegram o su WhatsApp. Gira su Cloudflare con il piano gratuito.
+Sito vetrina per i lavori fatti a mano (borse, scaldacollo, scialli, ghirlande, ricami, regali di Natale). Si aggiorna **scrivendo a un bot**, senza entrare in nessun pannello.
 
-Indirizzo: https://sito-laura.sito-laura.workers.dev. Ogni modifica al ramo `main` va online da sola.
+- **Sito:** https://sito-laura.sito-laura.workers.dev
+- **Bot Telegram:** @SitoLaura_bot
+- **Dove gira:** Cloudflare, piano gratuito
+- **Per chi modifica il codice, persona o AI:** leggi [AGENTS.md](AGENTS.md)
 
-## Parte 1: Telegram
-1. Su Telegram scrivi a **@BotFather** `/newbot` e copia la chiave che ti dà.
-2. Su Cloudflare: Workers & Pages > sito-laura > Settings > Variables and Secrets. Aggiungi un **Secret** `TELEGRAM_TOKEN` con la chiave.
-3. Apri il link di collegamento (`/collega?c=CODICE`, dove CODICE è il secret omonimo) e premi "Apri il bot".
-4. Scrivi al bot i contatti: `whatsapp di Laura 333 1234567`, `telegram di Laura @nomeutente`, `email di Laura nome@esempio.it`. Si possono salvare più persone; `usa Laura` o `usa tutti` decide chi si vede sul sito.
+## A che punto siamo (23 dicembre 2026)
 
-## Parte 2: WhatsApp (circa 30-45 minuti)
-I nomi delle voci di Meta cambiano spesso: se una non corrisponde, cerca quella più simile.
+| Cosa | Stato |
+|---|---|
+| Sito, ricerca, categorie, commissioni | online |
+| Bot Telegram | collegato, risponde |
+| Contatti sul sito | **da impostare**: finché mancano, il sito dice "I contatti arrivano presto" |
+| Primo lavoro caricato dal bot, con foto e vocale | **da provare dal vivo** |
+| WhatsApp per aggiornare il sito | codice pronto, **da collegare** (vedi sotto) |
+| Dominio a pagamento | da fare |
+| Ordini e spedizioni online | non esistono ancora |
 
-1. Su **developers.facebook.com** registrati come sviluppatore e crea un'app con WhatsApp.
-2. In WhatsApp > Configurazione API trovi il numero di prova, il **Phone number ID** e l'**ID account WhatsApp Business**.
-3. Nella stessa pagina aggiungi come destinatari il tuo numero e quello della zia (massimo 5 con il numero di prova).
+Gli 8 lavori presenti sono esempi con testi provvisori: si modificano o si tolgono dal bot.
+
+## Come funziona
+
+```
+foto + parole o vocale  →  bot  →  l'AI sistema il testo  →  anteprima  →  "Pubblica"  →  sito
+cliente sul sito  →  "Scrivimi su WhatsApp"  →  chat con Laura, messaggio già scritto
+```
+
+Chi **aggiorna** il sito e chi **si vede** sul sito sono due cose separate: Samuele può caricare i lavori e i clienti vedono solo Laura.
+
+## Usare il bot
+
+### Aggiungere un lavoro
+1. Manda una o più foto (massimo 8), come foto normali e non come file.
+2. Di' cos'è, scrivendo o con un vocale. Nomina sempre **colore, materiale e misure**: servono anche alla ricerca.
+3. Arriva l'anteprima: **Pubblica**, **Correggi** oppure **Usa le mie parole**. Per correggere basta dirlo: "è di cotone, non di lana".
+
+Se la foto è creata o ambientata con l'AI, scrivi "foto ambientata": sulla scheda compare una nota per il cliente. I prezzi vengono tolti dal testo.
+
+### Cosa si può scrivere
+
+| Messaggio | Cosa fa |
+|---|---|
+| `i miei prodotti` | elenco: segna venduto, modifica, togli |
+| `annulla` | butta il lavoro che stai preparando |
+| `contatti` | mostra i contatti e chi si vede |
+| `whatsapp di Laura 333 1234567` | salva o cambia un contatto (anche `telegram di…`, `email di…`) |
+| `togli email di Laura` | toglie un contatto |
+| `usa Laura` / `usa tutti` | sceglie chi si vede sul sito |
+| `cambia nome Le creazioni di Laura` | cambia il nome del sito |
+| `cambia chi sono Ho iniziato a…` | cambia il testo "Chi sono" |
+| `invita` | codice per far entrare un'altra persona o un altro telefono: vale 24 ore, una volta |
+| `persone` | chi può usare il bot, e per toglierlo |
+| `sito pronto` / `sito in prova` | toglie o rimette la scritta "in prova" e il blocco ai motori di ricerca |
+| `aiuto` | elenco dei comandi |
+
+Chi entra con `invita` può fare tutto, compreso cambiare i contatti. Agli sconosciuti il bot non risponde.
+
+## Collegare WhatsApp (30-45 minuti, da computer)
+Serve un numero per il bot **diverso** da quello di Laura. Per provare basta il numero di test gratuito di Meta. I nomi delle voci di Meta cambiano spesso: se una non corrisponde, cerca la più simile.
+
+1. Su **developers.facebook.com** registrati e crea un'app con WhatsApp.
+2. In WhatsApp > Configurazione API trovi il **Phone number ID** e l'**ID account WhatsApp Business**.
+3. Nella stessa pagina aggiungi come destinatari i telefoni che devono usare il bot (massimo 5 con il numero di test).
 4. In Impostazioni app > Di base trovi **ID app** e **Chiave segreta**.
-5. Per il **token**: quello della pagina API scade presto e va bene solo per provare. Per quello stabile vai su business.facebook.com > Impostazioni > Utenti di sistema, crea un utente, assegnagli l'app e l'account WhatsApp, e genera un token con i permessi `whatsapp_business_messaging` e `whatsapp_business_management`.
-6. Su Cloudflare, nello stesso punto di prima, aggiungi questi **Secret**: `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_ID` (Phone number ID), `WHATSAPP_ACCOUNT_ID`, `WHATSAPP_APP_ID`, `WHATSAPP_APP_SECRET`. Poi riapri il link di collegamento.
-7. Scrivi `invita` al bot su Telegram e manda il codice al numero di prova da WhatsApp. Fai lo stesso per la zia, con un altro codice.
+5. Crea un **token stabile**: business.facebook.com > Impostazioni > Utenti di sistema. Crea un utente, assegnagli app e account WhatsApp, genera un token con `whatsapp_business_messaging` e `whatsapp_business_management`. Quello della pagina API scade presto.
+6. Su Cloudflare: Workers & Pages > sito-laura > Settings > **Variables and Secrets**. Aggiungi come **Secret** (non "Build variables"):
 
-Se WhatsApp smette di rispondere dopo un giorno, stavi usando il token che scade: rifai il punto 5 e aggiorna `WHATSAPP_TOKEN`.
+   | Nome | Valore |
+   |---|---|
+   | `WHATSAPP_TOKEN` | il token stabile |
+   | `WHATSAPP_NUMERO_ID` | Phone number ID |
+   | `WHATSAPP_ACCOUNT_ID` | ID account WhatsApp Business |
+   | `WHATSAPP_APP_ID` | ID app |
+   | `WHATSAPP_APP_SECRET` | chiave segreta |
+
+7. Apri `https://sito-laura.sito-laura.workers.dev/collega?c=CODICE`, dove CODICE è il valore del Secret `CODICE`. La pagina dice se il collegamento è riuscito.
+8. Scrivi `invita` al bot su Telegram e manda il codice al numero del bot da WhatsApp. Uno per ogni telefono.
 
 ## Passare a un dominio a pagamento
 1. Compra il dominio dove preferisci.
-2. Su Cloudflare aggiungilo con il piano **Free** e copia i due "nameserver" nel sito dove l'hai comprato. Può volerci qualche ora.
-3. Su Cloudflare apri Workers > sito-laura > Settings > Domains & Routes > Add > Custom domain e scrivi il dominio.
-4. Apri il sito dal nuovo indirizzo. Da quel momento diventa quello ufficiale, e il vecchio ci rimanda da solo.
+2. Aggiungilo a Cloudflare con il piano **Free** e copia i due nameserver nel sito dove l'hai comprato. Può volerci qualche ora.
+3. Workers & Pages > sito-laura > Settings > Domains & Routes > Add > **Custom domain**.
+4. Apri il sito dal nuovo indirizzo: diventa quello ufficiale e il vecchio ci rimanda da solo.
 
-Lavori, foto, contatti e bot restano come sono. Per tornare indietro scrivi al bot `togli dominio`.
+Lavori, foto, contatti e bot restano come sono. Per tornare indietro scrivi `togli dominio`.
 
-## Quando il sito è pronto per tutti
-Scrivi al bot `sito pronto`: toglie la scritta "in prova" e permette ai motori di ricerca di trovarlo.
+## Se qualcosa non va
 
-## Per chi mette mano al codice
-- `src/bot.js` conversazione, `src/canali.js` Telegram e WhatsApp, `src/ai.js` testi e vocali, `src/pagina.js` e `public/` il sito.
-- `npm test` prova tutto senza Internet.
-- Le chiavi stanno solo su Cloudflare, non in questa cartella.
+| Problema | Cosa fare |
+|---|---|
+| Il bot non risponde | Riapri il link `/collega?c=CODICE`: ricollega il bot e dice se una chiave è sbagliata |
+| WhatsApp smette dopo un giorno | Il token era temporaneo: crea quello stabile e aggiorna `WHATSAPP_TOKEN` |
+| "Non sono riuscito a capire il vocale" | Riprova o scrivi. Può essere finita la quota AI gratuita del giorno, che riparte di notte |
+| Il testo non è stato corretto | L'AI non ha risposto: il bot usa le parole originali. Si corregge a mano |
+| Il sito si è rotto dopo una modifica | Cloudflare > sito-laura > **Deployments**: torna alla versione precedente |
+| Vuoi cambiare bot Telegram | Crea un bot con @BotFather, aggiorna `TELEGRAM_TOKEN`, riapri il link `/collega` |
+
+## Costi
+Per ora 0 €. Con un dominio .it, circa 7-12 € più IVA l'anno (stima da confermare all'acquisto). Con un numero vero per il bot, l'eventuale SIM. I limiti gratuiti possono cambiare: controllali su cloudflare.com e nei prezzi WhatsApp di Meta.
+
+## Prima di vendere davvero
+- Le fonti consultate distinguono il sito vetrina **senza prezzi** dalla vendita online, che di norma richiede la partita IVA. Anche una vetrina stabile o le commissioni possono contare: chiedere a un commercialista prima di `sito pronto`.
+- Non pubblicare lavori con personaggi famosi (Topolino, principesse Disney) senza licenza.
+- Il numero mostrato è pubblico: avvisare Laura prima di metterlo.
+
+## Far modificare il sito a un'altra AI
+Dalle accesso a questo repository e scrivi, per esempio:
+
+> Leggi AGENTS.md e README.md. Poi [descrivi la modifica]. Esegui `npm test` prima di caricare su `main`.
+
+Quando la modifica arriva su `main`, Cloudflare aggiorna il sito da solo in circa un minuto. **Non dare mai le chiavi a un'AI in chat:** stanno solo su Cloudflare.

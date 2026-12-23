@@ -1,0 +1,118 @@
+# Guida tecnica (per sviluppatori e AI)
+
+Leggi prima il [README](README.md) per scopo, comandi e stato. Qui c'è quello che serve per modificare il codice senza rompere niente.
+
+## Contesto
+- Chi usa il bot: Laura, **non tecnica**, usa solo WhatsApp; e Samuele, che la aiuta da Telegram. Messaggi brevi, italiano semplice, pulsanti quando si può.
+- Vincolo principale: **costo quasi zero**. Niente servizi a canone né dipendenze che escano dal piano gratuito di Cloudflare senza chiedere.
+- Interfaccia, commenti, nomi e commit sono in italiano. Mantienili così.
+
+## Struttura
+Un solo Cloudflare Worker in JavaScript (moduli ES), senza framework, senza build e senza dipendenze in produzione (`wrangler` serve solo a sviluppare e pubblicare).
+
+| File | Cosa fa |
+|---|---|
+| `src/index.js` | ingressi: `/`, `/foto/:id`, `/telegram`, `/whatsapp`, `/collega`; pulizia notturna (`scheduled`) |
+| `src/bot.js` | tutta la conversazione, uguale per i due canali |
+| `src/canali.js` | traduttori Telegram e WhatsApp: verifica, lettura, download, invio |
+| `src/ai.js` | testi, vocali, categorie, rimozione dei prezzi, alternativa senza AI |
+| `src/dati.js` | tabelle, impostazioni, contatti, categorie, lavori di esempio |
+| `src/collega.js` | collega i bot aprendo `/collega?c=CODICE` |
+| `src/pagina.js` | HTML del sito, scritto dal server |
+| `public/` | CSS, JavaScript del sito, caratteri, foto di esempio |
+| `test/prova.mjs` | prova completa con database in memoria e servizi finti |
+
+## Cloudflare
+Configurazione in `wrangler.jsonc`.
+
+| Binding | Tipo | Uso |
+|---|---|---|
+| `DB` | D1 (`fatto-a-mano`) | tutti i dati |
+| `FOTO` | KV (`fatto-a-mano-foto`) | le foto, chiave UUID, tipo nei metadati |
+| `AI` | Workers AI | modelli in `MODELLO_TESTO` e `MODELLO_VOCE` |
+
+`META_VERSIONE` è la versione dell'API di Meta: va aggiornata quando Meta ritira quella in uso.
+
+Secret, impostati solo su Cloudflare: `TELEGRAM_TOKEN`, `CODICE`, e per WhatsApp `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_ID`, `WHATSAPP_ACCOUNT_ID`, `WHATSAPP_APP_ID`, `WHATSAPP_APP_SECRET`. Sopravvivono ai deploy.
+
+`CODICE` fa due cose: apre `/collega`, e nomina il primo gestore **solo se la tabella `persone` è vuota**.
+
+Le foto stanno in KV perché passarle da D1 consumerebbe troppo tempo di CPU del piano gratuito (10 ms per richiesta). Per lo stesso motivo il Worker non ridimensiona le immagini.
+
+## Dati (D1)
+Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
+
+| Tabella | Contenuto |
+|---|---|
+| `prodotti` | `stato`: `online`, `venduto`, `tolto` (nascosto, non cancellato). `foto`: JSON di percorsi. `amb`: 1 se la foto è ambientata |
+| `bozze` | lavori in preparazione. `stato`: `raccolta` → `anteprima` → `fatta` oppure `annullata`. `prodotto` valorizzato = modifica di uno esistente |
+| `bozza_foto` | foto di una bozza |
+| `impostazioni` | chiave/valore: `nome`, `chi`, `prova`, `dominio`, `contatti`, `invito`, `attesa:<chat>`, `creato` |
+| `persone` | chi può usare il bot. `chat` è `tg:<id>` oppure `wa:<numero>` |
+| `visti` | messaggi già gestiti, contro i doppioni |
+
+`contatti` è un JSON: `[{nome, whatsapp, telegram, email, on}]`. Solo quelli con `on` arrivano alla pagina.
+
+**Cambiare le tabelle:** `CREATE TABLE IF NOT EXISTS` non aggiunge colonne a una tabella esistente, e `prepara` si ferma se trova `creato`. Per una colonna nuova serve un `ALTER TABLE` eseguito una volta sul database online, oltre a modificare `TABELLE`.
+
+## Percorso di un messaggio
+1. Il webhook verifica la firma e risponde subito `ok`; il lavoro continua in `ctx.waitUntil`.
+2. `canali.js` lo traduce in `{id, chat, nome, tipo, testo, media}`.
+3. `gestisci` scarta i doppioni e chi non è in `persone`.
+4. I vocali diventano testo e seguono la stessa strada del testo scritto.
+5. `comando` prova a riconoscere un comando; altrimenti `raccogli` lo mette nella bozza.
+6. `raccogli` aspetta 4 secondi: più foto e testo arrivano come messaggi separati e deve rispondere **solo l'ultimo** (campo `giro`).
+7. `elabora` chiede ciò che manca, poi manda l'anteprima. Si pubblica solo con la conferma.
+
+I pulsanti hanno id come `pub:12` o `usa:1`, gestiti in `bottone`.
+
+## Regole da non rompere
+- **Mai** mettere chiavi, codici, numeri di telefono o email veri nel codice, nei test o nei commit.
+- Niente va online senza conferma di chi usa il bot.
+- Il bot non risponde agli estranei. Non togliere le verifiche delle firme.
+- I testi degli utenti non diventano mai HTML: `e()` in `pagina.js`, `textContent` in `public/sito.js`. I dati nel JSON della pagina hanno `<` sostituito.
+- La pagina ha una CSP `default-src 'self'`: niente script, stili in linea, font o immagini da altri siti.
+- I contatti nascosti non devono comparire nemmeno nel sorgente della pagina.
+- Se l'AI non risponde, il bot deve funzionare lo stesso (`semplice` in `ai.js`).
+- L'AI non deve inventare materiali o misure. Niente prezzi sul sito, finché non si decide il contrario.
+- Limiti di WhatsApp: massimo 3 pulsanti da 20 caratteri; oltre, un elenco di massimo 10 righe da 24 caratteri. `canali.js` sceglie e taglia da solo.
+- WhatsApp permette risposte libere solo entro 24 ore dall'ultimo messaggio della persona. Oggi il bot risponde e basta; un avviso spontaneo richiede un modello approvato e si paga.
+
+## Modificare e pubblicare
+Serve Node.js 22 o più recente.
+
+```
+npm ci
+npm test                      # tutto senza Internet: deve finire con "Tutto bene."
+npx wrangler deploy --dry-run # controlla la configurazione
+git push origin main          # Cloudflare pubblica da solo in circa un minuto
+```
+
+Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
+
+- Per ogni comportamento nuovo del bot aggiungi un caso in `test/prova.mjs`, compresi i modi spontanei di scriverlo ("Sì cambia…", "il mio numero è…").
+- Per vedere il sito in locale: `npx wrangler dev`. Il binding `AI` richiede l'accesso a Cloudflare; senza, usa una copia temporanea della configurazione senza la riga `"ai"`.
+- Il nome in `wrangler.jsonc` deve restare `sito-laura`, come il progetto su Cloudflare.
+- Log: Cloudflare > sito-laura > Observability.
+- Tornare indietro: `git revert` e push, oppure Deployments su Cloudflare. **I dati non tornano indietro con il codice.**
+
+## Dove mettere le mani
+
+| Modifica | Dove |
+|---|---|
+| Categorie | `CATEGORIE` in `dati.js` e parole chiave `PAROLE` in `ai.js`. Aggiungine al massimo 3: l'elenco WhatsApp arriva a 10 |
+| Tono dei testi | `REGOLE` in `ai.js` |
+| Voci delle commissioni | `K` in `public/sito.js` |
+| Titolo e testi del sito | `pagina.js` |
+| Colori | variabili `:root` in `public/sito.css` (chiaro e scuro) |
+| Nuovo comando | `comando` in `bot.js`, più `AIUTO` e la tabella nel README |
+
+## Limiti noti
+- Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.
+- La pagina mostra al massimo 300 lavori, senza pagine successive.
+- Le foto sostituite o dei lavori tolti restano in KV.
+- Tutti quelli in `persone` hanno gli stessi poteri.
+- Non c'è una copia di sicurezza automatica delle foto.
+
+## Idea per ordini e spedizioni (non ancora fatta)
+Da avviare solo dopo il parere del commercialista: prezzo e disponibilità in `prodotti`, tabella `ordini`, pagamento ospitato da un fornitore esterno (nessun dato di carta nel Worker), conferma tramite il suo webhook firmato, avviso a Laura con indirizzo di spedizione. Per le etichette, anche di reso, era stato individuato Packlink PRO, all'inizio usato a mano. Serviranno anche privacy, condizioni di vendita e diritto di recesso.
