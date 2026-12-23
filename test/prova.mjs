@@ -80,6 +80,9 @@ await tg(env, { text: 'whatsapp di Laura 333 7654321' }); await tg(env, { text: 
 assert.deepEqual((await C()).map(c => c.nome), ['Samu']); await tasto(env, 'usa:1'); assert.deepEqual((await C()).map(c => c.nome), ['Laura']);
 assert.ok(!(await (await pagina(env)).text()).includes('393331234567'), 'chi è nascosto non compare nel codice'); await tg(env, { text: 'usa tutti' }); assert.equal((await C()).length, 2);
 await tg(env, { text: 'usa Laura' }); await tg(env, { text: 'contatti' }); assert.match(ult(), /Samu – nascosto/);
+await tg(env, { text: 'whatsapp 333 1234567' }); await tg(env, { text: 'laura' }); assert.match(ult(), /WhatsApp di Laura/); await tasto(env, 'set:no');
+env.db.prepare(`INSERT INTO impostazioni VALUES('attesa:tg:7','{"k":"whatsapp","v":"393331234567"}')`).run(); await tasto(env, 'set:si'); assert.match(ult(), /Di chi/); await tg(env, { text: 'Samu' }); assert.match(ult(), /di Samu/); await tasto(env, 'set:no');
+await tg(env, { text: 'Samuele' }); assert.match(ult(), /Non ho capito/); assert.equal(env.db.prepare(`SELECT COUNT(*) n FROM bozze WHERE stato='raccolta'`).get().n, 0);
 await tg(env, { text: '333 9999999' }); await tasto(env, 'dichi:altro'); await tg(env, { text: 'anna' }); assert.match(ult(), /WhatsApp di Anna/); await tasto(env, 'set:no');
 await tg(env, { text: 'cambia email boh' }); assert.match(ult(), /email di Laura nome@/);
 

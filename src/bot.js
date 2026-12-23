@@ -1,6 +1,6 @@
 // La conversazione: uguale su Telegram e su WhatsApp.
 import { CATEGORIE, uno, tutti, fai, impostazioni, rubrica, salvaRubrica, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
-import { componi, correggi, trascrivi, semplice, haPrezzo } from './ai.js';
+import { componi, correggi, trascrivi, semplice, haPrezzo, indovina } from './ai.js';
 import { canale, uguali } from './canali.js';
 
 const ATTESA = 4000;              // quanto aspettare altre foto o parole prima di rispondere
@@ -30,6 +30,8 @@ export async function gestisci(env, m, base) {
     }
     m.testo = m.testo.trim().slice(0, 2000);
     if (m.tipo === 'testo' && await comando(x)) return;
+    if (m.tipo === 'testo' && vago(m.testo) && !(await viva(env, m.chat))) return await di('Non ho capito. Per aggiungere un lavoro mandami prima la foto. Per il resto premi qui sotto.', {
+      bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'contatti', t: 'Contatti' }, { id: 'aiuto', t: 'Aiuto' }] });
     await raccogli(x);
   } catch (e) {
     console.log('Errore bot:', e.stack);
@@ -162,12 +164,16 @@ async function comando({ env, m, di, base, sito }) {
     return await usa(env, di, sito, n), true;
   }
   const attesa = JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null');
-  if (attesa?.aspettaNome && /^[a-zà-ÿ'’ ]{2,20}$/i.test(t)) return await proponi(env, m, di, { k: attesa.k, v: attesa.v, chi: t.trim().replace(/(^|\s)\S/g, x => x.toUpperCase()) }), true;
+  // il nome si può scrivere, anche se ci sono i pulsanti
+  const nome = attesa?.aspettaNome ? /^[a-zà-ÿ'’ ]{2,20}$/i : attesa?.nomi && !indovina(t) ? /^[a-zà-ÿ'’]{2,20}$/i : null;
+  if (nome?.test(t)) return await proponi(env, m, di, { k: attesa.k, v: attesa.v, chi: t.trim().replace(/(^|\s)\S/g, x => x.toUpperCase()) }), true;
   const c = cambio(t);
   if (!c) return false;
   if (c.no) return await di(`Non ho capito il nuovo contatto. Scrivilo così:\n\n${c.no}`), true;
   return await proponi(env, m, di, c), true;
 }
+// Una o due parole che non dicono cos'è, senza un lavoro aperto: meglio chiedere che iniziarne uno.
+const vago = t => t.split(/\s+/).length < 3 && !indovina(t);
 
 /* ---------- contatti: di chi sono e chi si vede ---------- */
 const mio = m => (m.nome.trim().split(/\s+/)[0] || 'Io').slice(0, 20);
@@ -305,7 +311,7 @@ async function bottone({ env, m, di, base, sito }) {
     if (!c) return di('Questa richiesta è già chiusa.');
     if (id !== 'si') return di('Va bene, resta com’era.');
     if (c.k === 'nome' || c.k === 'chi') { await scrivi(env, c.k, c.v); return di(`Fatto! ${COSA[c.k]}: ${c.v}\n\n${sito}`); }
-    if (!c.chi) return di('Dimmi prima di chi è: scrivimi di nuovo il contatto.');
+    if (!c.chi) return proponi(env, m, di, { k: c.k, v: c.v });
     const l = await rubrica(env);
     let x = l.find(y => y.nome.toLowerCase() === c.chi.toLowerCase());
     if (!x) l.push(x = { nome: c.chi, whatsapp: '', telegram: '', email: '', on: !l.some(y => y.on) });
