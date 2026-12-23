@@ -50,6 +50,10 @@ Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempr
 | "nel chi sono scrivi che ho iniziato a…" | cambia un testo del sito |
 | "aggiungi un cappellino alle commissioni" | cambia le voci delle prenotazioni |
 | "nascondi la sezione come ordinare" | nasconde una sezione, "mostra…" la rimette |
+| "aggiungi una sezione Mercatini: domenica sono a…" | crea una sezione nuova (massimo 4), che poi si sposta, si nasconde o si elimina |
+| "fai la testata verde salvia" | propone il colore con un link di anteprima, prima di cambiare |
+| "aggiungi la categoria Bomboniere", "la categoria casa chiamala Casa e cucina" | gestisce le categorie (massimo 10) |
+| foto con scritto "foto per la sezione Mercatini" | mette una foto nella sezione |
 | foto con scritto "nuova foto per le calze" | cambia la foto di un lavoro |
 | foto con scritto "foto per il chi sono" | cambia la foto di Laura |
 | "metti in primo piano le ghirlande" | sceglie le foto in alto (cambia subito) |
@@ -60,6 +64,8 @@ Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempr
 |---|---|
 | `i miei prodotti` | elenco: venduto, modifica, togli |
 | `testi del sito` | tutte le sezioni, con i pulsanti per cambiare ogni testo |
+| `colori` | testata, pulsanti e sfondo |
+| `categorie` | aggiunge, rinomina, elimina |
 | `primo piano` | mostra e cambia le tre foto in alto |
 | `contatti` | mostra i contatti e chi si vede |
 | `whatsapp di Laura 333 1234567` | salva o cambia un contatto (anche `telegram di…`, `email di…`) |
@@ -70,7 +76,7 @@ Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempr
 | `sito pronto` / `sito in prova` | toglie o rimette la scritta "in prova" e il blocco ai motori di ricerca |
 | `aiuto` | gli esempi |
 
-Dal bot non si possono creare sezioni nuove o cambiare colori, categorie e disposizione: serve modificare il codice.
+Se il messaggio contiene più richieste, il bot fa la prima e chiede di ripetere le altre. Dal bot non si cambiano i caratteri e la struttura della pagina: serve modificare il codice.
 
 Chi entra con `invita` può fare tutto, compreso cambiare i contatti. Agli sconosciuti il bot non risponde.
 

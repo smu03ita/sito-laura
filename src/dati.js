@@ -1,5 +1,5 @@
 // Database (D1) e foto (KV).
-export const CATEGORIE = ['Borse', 'Scaldacollo e scialli', 'Ghirlande', 'Coperte', 'Casa', 'Ricami', 'Bambini', 'Natale', 'Altro'];
+const DI_PARTENZA = ['Borse', 'Scaldacollo e scialli', 'Ghirlande', 'Coperte', 'Casa', 'Ricami', 'Bambini', 'Natale', 'Altro'];
 
 const TABELLE = [
   `CREATE TABLE IF NOT EXISTS prodotti(id INTEGER PRIMARY KEY AUTOINCREMENT, titolo TEXT NOT NULL, testo TEXT NOT NULL, originale TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL, foto TEXT NOT NULL, amb INTEGER NOT NULL DEFAULT 0, stato TEXT NOT NULL DEFAULT 'online', creato INTEGER NOT NULL)`,
@@ -61,6 +61,12 @@ export async function rubrica(env) {
   return [{ nome: (await uno(env, `SELECT nome FROM persone ORDER BY quando LIMIT 1`))?.nome || 'Gestore', whatsapp: '', telegram: '', email: '', ...v, on: true }];
 }
 export const salvaRubrica = (env, l) => scrivi(env, 'contatti', JSON.stringify(l));
+
+// Categorie: [{n: nome, da: nome di partenza}]. "da" tiene collegate le parole chiave anche se il nome cambia.
+export const MAX_CATEGORIE = 10; // un elenco WhatsApp ha dieci righe
+export async function categorie(env) { return JSON.parse(await leggi(env, 'categorie') || 'null') || DI_PARTENZA.map(n => ({ n, da: n })); }
+export const salvaCategorie = (env, l) => scrivi(env, 'categorie', JSON.stringify(l));
+export const colori = async env => JSON.parse(await leggi(env, 'colori') || '{}');
 
 // Primo piano: le tre foto in alto. Si salva [id|null, id|null, id|null]; i posti vuoti,
 // o di lavori venduti e tolti, li riempiono i più recenti.

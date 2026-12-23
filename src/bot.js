@@ -1,7 +1,8 @@
 // La conversazione: uguale su Telegram e su WhatsApp.
-import { CATEGORIE, uno, tutti, fai, impostazioni, rubrica, salvaRubrica, leggiPrimi, primoPiano, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
-import { TESTI, SEZIONI, NASCONDIBILI, testi, pulisci, salvaTesto, nascoste } from './testi.js';
+import { categorie, salvaCategorie, MAX_CATEGORIE, colori, uno, tutti, fai, impostazioni, rubrica, salvaRubrica, leggiPrimi, primoPiano, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
+import { registro, extra, salvaExtra, MAX_SEZIONI, testi, pulisci, salvaTesto, nascoste } from './testi.js';
 import { componi, correggi, capisci, trascrivi, semplice, haPrezzo, indovina } from './ai.js';
+import { PARTI, NOMI, completi, adatta, daTesto } from './colori.js';
 import { canale, uguali } from './canali.js';
 
 const ATTESA = 4000;              // quanto aspettare altre foto o parole prima di rispondere
@@ -58,7 +59,8 @@ async function entra({ env, m, di }) {
 }
 
 const menu = di => di('Per mettere un lavoro sul sito mandami le foto e dimmi cos’è, scrivendo o con un vocale.\n\nPer il resto premi qui sotto.', {
-  bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi del sito' }, { id: 'aiuto', t: 'Aiuto' }] });
+  bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi e sezioni' }, { id: 'altro', t: 'Altro' }] });
+const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
 
 const AIUTO = `Puoi chiedermi le cose a parole tue, scrivendo o con un vocale. Per esempio:
 
@@ -76,9 +78,12 @@ Sito
 • cambia il titolo grande in…
 • aggiungi “Un cappellino” alle commissioni
 • nascondi la sezione come ordinare
+• aggiungi una sezione Mercatini: domenica sono a…
+• fai la testata verde salvia
+• aggiungi la categoria Bomboniere
 • mandami una foto con scritto “foto per il chi sono”
 
-Con i pulsanti: “i miei prodotti”, “testi del sito”, “primo piano”, “contatti”.
+Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”.
 
 Altro: “invita” fa entrare un’altra persona, “persone” mostra chi può usare il bot, “annulla” lascia stare, “sito pronto” toglie la scritta di prova.
 
@@ -138,13 +143,17 @@ const mostra = (k, v) => (!v ? 'non impostato' : k === 'whatsapp' ? '+' + v : k 
 async function comando({ env, m, di, base, sito }) {
   const t = m.testo, p = t.toLowerCase().replace(/^\//, '').replace(/[.!?]+$/, '').trim();
   const aspetta = p !== 'annulla' && JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null');
+  if (aspetta?.catNuova && Date.now() - aspetta.quando < NUOVA_DOPO) return await proponiCategoria(env, m, di, aspetta.catNuova === true ? { nuova: t } : { da: aspetta.catNuova, a: t }), true;
+  if (aspetta?.sezTitolo !== undefined && Date.now() - aspetta.quando < NUOVA_DOPO) return await proponiNuova(env, m, di, aspetta.sezTitolo, t), true;
   if (aspetta?.scrivi && Date.now() - aspetta.quando < NUOVA_DOPO) return await proponiTesto(env, m, di, aspetta.scrivi, t), true;
   if (/^(start\b.*|menu|ciao|buongiorno|buonasera|salve)$/.test(p)) return await menu(di), true;
   if (/^(grazie( mille)?|ok|va bene|perfetto|👍|🙏)$/u.test(p)) return true;
   if (/^(aiuto|help)$/.test(p)) return await di(AIUTO), true;
   if (/^(lista|prodotti|i miei lavori)$|\bmiei prodotti\b/.test(p)) return await lista(env, di, 0), true;
   if (/\bprimo piano\b|\bin evidenza\b|^vetrina$/.test(p)) return await primiScritti(env, di, sito, p), true;
-  if (/^(testi|sezioni|testi del sito|le sezioni|cambia (?:i )?testi|modifica (?:il )?sito)$/.test(p)) return await sezioni(di), true;
+  if (/^(testi|sezioni|testi del sito|le sezioni|cambia (?:i )?testi|modifica (?:il )?sito)$/.test(p)) return await sezioni(env, di), true;
+  if (/^(colori|i colori|cambia (?:i )?colori)$/.test(p)) return await mostraColori(env, di), true;
+  if (/^(categorie|le categorie|gruppi|cambia (?:le )?categorie)$/.test(p)) return await mostraCategorie(env, di), true;
   if (/^(contatti|i miei contatti)$/.test(p)) return await contatti(env, di), true;
   if (p === 'annulla') {
     const aperta = await leggi(env, 'attesa:' + m.chat);
@@ -229,31 +238,110 @@ async function persone(env, m, di) {
 }
 
 /* ---------- testi e sezioni del sito ---------- */
-const sezioni = di => di('Quale parte del sito vuoi cambiare?\n\nPuoi anche dirmelo a parole: “nel chi sono scrivi…”.', {
-  bottoni: [...Object.entries(SEZIONI).map(([k, t]) => ({ id: 'sez:' + k, t })), { id: 'primi', t: '★ Primo piano' }, { id: 'contatti', t: 'Contatti' }], elenco: 'Scegli la parte' });
+async function sezioni(env, di) {
+  const { S, extra: x } = await registro(env);
+  return di('Quale parte del sito vuoi cambiare?\n\nPuoi anche dirmelo a parole: “nel chi sono scrivi…”.', {
+    bottoni: [...Object.entries(S).map(([k, t]) => ({ id: 'sez:' + k, t })), ...(x.length < MAX_SEZIONI ? [{ id: 'snuova', t: '+ Sezione nuova' }] : [])], elenco: 'Scegli la parte' });
+}
 async function sezione(env, di, s) {
-  if (!SEZIONI[s]) return sezioni(di);
-  const T = await testi(env), via = (await nascoste(env)).includes(s), k = Object.keys(TESTI).filter(x => TESTI[x][0] === s);
-  return di(`${SEZIONI[s]}${via ? ' (nascosta)' : ''}\n\n${k.map(x => `${TESTI[x][1]}:\n${T[x]}`).join('\n\n')}\n\nCosa vuoi cambiare?`, {
-    bottoni: [...k.map(x => ({ id: 'txt:' + x, t: TESTI[x][1] })), ...(NASCONDIBILI.includes(s) ? [{ id: `vedi:${s}:${via ? 'si' : 'no'}`, t: via ? 'Falla vedere' : 'Nascondi la sezione' }] : [])], elenco: 'Cosa cambio' });
+  const { R, S, nascondibili, extra: x } = await registro(env);
+  if (!S[s]) return sezioni(env, di);
+  const T = await testi(env), via = (await nascoste(env)).includes(s), k = Object.keys(R).filter(y => R[y][0] === s), mia = x.some(y => y.id === s);
+  return di(`${S[s]}${via ? ' (nascosta)' : ''}\n\n${k.map(y => `${R[y][1]}:\n${T[y]}`).join('\n\n')}\n\nCosa vuoi cambiare?`, {
+    bottoni: [...k.map(y => ({ id: 'txt:' + y, t: R[y][1] })), ...(nascondibili.includes(s) ? [{ id: `vedi:${s}:${via ? 'si' : 'no'}`, t: via ? 'Falla vedere' : 'Nascondi la sezione' }] : []), ...(mia ? [{ id: 'dove:' + s, t: 'Spostala' }, { id: 'sdel:' + s, t: 'Eliminala' }] : [])], elenco: 'Cosa cambio' });
 }
 async function chiediTesto(env, m, di, k) {
-  const T = await testi(env);
+  const T = await testi(env), { R, S } = await registro(env);
   await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ scrivi: k, quando: Date.now() }));
-  return di(`${SEZIONI[TESTI[k][0]]} – ${TESTI[k][1]}\n\nAdesso c’è scritto:\n${T[k]}\n\nMandami il testo nuovo, scritto o con un vocale.${/^com_(voci|dati)$/.test(k) ? ' Separa le voci con una virgola.' : ''}${/^msg_(lavoro|venduto)$/.test(k) ? ' Dove deve comparire il nome del lavoro scrivi {lavoro}.' : ''}\nPer lasciare tutto com’è scrivi “annulla”.`,
-    T[k] === TESTI[k][2] ? {} : { bottoni: [{ id: 'std:' + k, t: 'Rimetti l’originale' }] });
+  return di(`${S[R[k][0]]} – ${R[k][1]}\n\nAdesso c’è scritto:\n${T[k]}\n\nMandami il testo nuovo, scritto o con un vocale.${/^com_(voci|dati)$/.test(k) ? ' Separa le voci con una virgola.' : ''}${/^msg_(lavoro|venduto)$/.test(k) ? ' Dove deve comparire il nome del lavoro scrivi {lavoro}.' : ''}\nPer lasciare tutto com’è scrivi “annulla”.`,
+    !R[k][2] || T[k] === R[k][2] ? {} : { bottoni: [{ id: 'std:' + k, t: 'Rimetti l’originale' }] });
 }
+const SI_NO = [{ id: 'set:si', t: 'Sì' }, { id: 'set:no', t: 'No' }];
 async function proponiTesto(env, m, di, k, v) {
-  v = pulisci(k, v);
+  const { R, S } = await registro(env);
+  v = pulisci(k, v, R[k][3]);
   if (!v) return chiediTesto(env, m, di, k);
   const T = await testi(env);
   if (T[k] === v) { await cancella(env, 'attesa:' + m.chat); return di('C’è già scritto così.'); }
   await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ testo: k, v }));
-  return di(`${SEZIONI[TESTI[k][0]]} – ${TESTI[k][1]}\n\nAdesso:\n${T[k]}\n\nDiventa:\n${v}\n\nConfermi?`, { bottoni: [{ id: 'set:si', t: 'Sì, cambia' }, { id: 'txt:' + k, t: 'Riscrivilo' }, { id: 'set:no', t: 'No' }] });
+  return di(`${S[R[k][0]]} – ${R[k][1]}\n\nAdesso:\n${T[k]}\n\nDiventa:\n${v}\n\nConfermi?`, { bottoni: [{ id: 'set:si', t: 'Sì, cambia' }, { id: 'txt:' + k, t: 'Riscrivilo' }, { id: 'set:no', t: 'No' }] });
 }
 async function proponiSezione(env, m, di, s, nascondi) {
+  const { S } = await registro(env);
   await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ sezione: s, nascondi }));
-  return di(`${nascondi ? 'Nascondo' : 'Faccio vedere'} la sezione “${SEZIONI[s]}”?`, { bottoni: [{ id: 'set:si', t: 'Sì' }, { id: 'set:no', t: 'No' }] });
+  return di(`${nascondi ? 'Nascondo' : 'Faccio vedere'} la sezione “${S[s]}”?`, { bottoni: SI_NO });
+}
+// Sezione nuova: prima il titolo, poi il testo, poi la conferma
+async function proponiNuova(env, m, di, titolo, testo) {
+  titolo = titolo.trim().slice(0, 50); testo = testo.trim().slice(0, 1200);
+  if ((await extra(env)).length >= MAX_SEZIONI) return di(`Puoi avere al massimo ${MAX_SEZIONI} sezioni aggiunte. Prima eliminane una da “testi del sito”.`);
+  if (!titolo || !testo) {
+    await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ sezTitolo: titolo || testo.slice(0, 50), quando: Date.now() }));
+    return di(`Titolo: ${titolo || testo.slice(0, 50)}\n\nCosa ci scrivo? Mandami il testo, anche con un vocale.`);
+  }
+  await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ nuovaSez: { titolo, testo } }));
+  return di(`Aggiungo questa sezione?\n\n${titolo}\n${testo}`, { bottoni: SI_NO });
+}
+async function proponiVia(env, m, di, id) {
+  const x = (await extra(env)).find(y => y.id === id);
+  if (!x) return di('Si possono eliminare solo le sezioni aggiunte. Le altre si possono nascondere: scrivi “testi del sito”.');
+  await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ viaSez: id }));
+  return di(`Elimino la sezione “${x.titolo}”? Il testo va perso. Se vuoi tenerlo, puoi solo nasconderla.`, { bottoni: [{ id: 'set:si', t: 'Sì, eliminala' }, { id: `vedi:${id}:no`, t: 'Nascondila' }, { id: 'set:no', t: 'No' }] });
+}
+const POSIZIONI = { lavori: 'Dopo i lavori', commissione: 'Dopo Su commissione', ordinare: 'Dopo Come ordinare', chi: 'In fondo' };
+const dove = async (env, di, id) => di(`Dove metto “${(await extra(env)).find(y => y.id === id)?.titolo || 'la sezione'}”?`, { bottoni: Object.entries(POSIZIONI).map(([k, t]) => ({ id: `sposta:${id}:${k}`, t })), elenco: 'Scegli dove' });
+async function sposta(env, di, sito, id, dopo) {
+  const l = await extra(env), x = l.find(y => y.id === id);
+  if (!x) return di('Si possono spostare solo le sezioni aggiunte.');
+  if (!POSIZIONI[dopo]) return dove(env, di, id);
+  x.dopo = dopo;
+  await salvaExtra(env, l);
+  return di(`Fatto! “${x.titolo}” è ${POSIZIONI[dopo].toLowerCase()}.\n\n${sito}/#${id}`);
+}
+
+/* ---------- colori ---------- */
+const nomeColore = h => Object.keys(NOMI).find(k => NOMI[k] === h) || (h === 'ffffff' ? 'Bianco' : '#' + h);
+async function mostraColori(env, di) {
+  const c = completi(await colori(env));
+  return di(`I colori di adesso:\n\n${Object.entries(PARTI).map(([k, v]) => `${v[0]}: ${nomeColore(c[k])}`).join('\n')}\n\nQuale vuoi cambiare?`, { bottoni: Object.entries(PARTI).map(([k, v]) => ({ id: 'parte:' + k, t: k === 'testata' ? 'Testata e fondo' : k === 'pulsanti' ? 'Pulsanti' : 'Sfondo' })) });
+}
+async function proponiColore(env, m, di, sito, parte, h) {
+  const ora = completi(await colori(env)), v = adatta(parte, h), nuovi = { ...ora, [parte]: v };
+  if (ora[parte] === v) return di('È già di questo colore.');
+  await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ colori: nuovi }));
+  return di(`${PARTI[parte][0]}: da ${nomeColore(ora[parte])} a ${nomeColore(v)}.${v !== h ? '\nL’ho ritoccato un po’ perché le scritte si leggano bene.' : ''}\n\nGuarda come verrebbe, il sito non è ancora cambiato:\n${sito}/?colori=${Object.values(nuovi).join('-')}\n\nTi piace?`, { bottoni: [{ id: 'set:si', t: 'Sì, cambia' }, { id: 'parte:' + parte, t: 'Un altro colore' }, { id: 'set:no', t: 'No' }] });
+}
+
+/* ---------- categorie ---------- */
+async function mostraCategorie(env, di) {
+  const l = await categorie(env), n = Object.fromEntries((await tutti(env, `SELECT categoria c,COUNT(*) n FROM prodotti WHERE stato!='tolto' GROUP BY categoria`)).map(x => [x.c, x.n]));
+  return di(`Le categorie:\n\n${l.map(c => `${c.n}: ${n[c.n] || 0}`).join('\n')}\n\nQuale vuoi cambiare?`, { bottoni: [...l.map((c, i) => ({ id: 'cate:' + i, t: c.n })).filter(b => b.t !== 'Altro'), ...(l.length < MAX_CATEGORIE ? [{ id: 'catn', t: '+ Categoria nuova' }] : [])], elenco: 'Scegli' });
+}
+async function unaCategoria(env, di, i) {
+  const c = (await categorie(env))[i];
+  return c ? di(`Categoria “${c.n}”`, { bottoni: [{ id: 'catr:' + i, t: 'Cambia nome' }, { id: 'catv:' + i, t: 'Eliminala' }, { id: 'categorie', t: 'Indietro' }] }) : mostraCategorie(env, di);
+}
+async function proponiCategoria(env, m, di, { nuova, da, a, via }) {
+  const l = await categorie(env), trova = x => l.find(c => c.n.toLowerCase() === (x || '').trim().toLowerCase())?.n;
+  const bello = x => { x = (x || '').trim().replace(/^["“«]|["”»]$/g, '').slice(0, 24); return x.charAt(0).toUpperCase() + x.slice(1); };
+  const no = t => cancella(env, 'attesa:' + m.chat).then(() => di(t));
+  if (nuova !== undefined) {
+    nuova = bello(nuova);
+    if (!nuova) return di('Come si chiama la categoria nuova? Scrivimi “aggiungi la categoria” e il nome.');
+    if (trova(nuova)) return no(`La categoria “${nuova}” c’è già.`);
+    if (l.length >= MAX_CATEGORIE) return no(`Puoi avere al massimo ${MAX_CATEGORIE} categorie. Prima eliminane una: scrivi “categorie”.`);
+    await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ cat: { nuova } }));
+    return di(`Aggiungo la categoria “${nuova}”?`, { bottoni: SI_NO });
+  }
+  const c = trova(da ?? via);
+  if (!c) return mostraCategorie(env, di);
+  if (c === 'Altro') return no('“Altro” serve per i lavori senza categoria: non si può cambiare.');
+  if (via) { await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ cat: { via: c } })); return di(`Elimino la categoria “${c}”? I suoi lavori restano sul sito, in “Altro”.`, { bottoni: SI_NO }); }
+  a = bello(a);
+  if (!a) { await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ catNuova: c, quando: Date.now() })); return di(`Come vuoi chiamare “${c}”? Scrivimi il nome nuovo.`); }
+  if (trova(a) && trova(a) !== c) return no(`La categoria “${a}” c’è già.`);
+  await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ cat: { da: c, a } }));
+  return di(`La categoria “${c}” diventa “${a}”?`, { bottoni: SI_NO });
 }
 
 /* ---------- frasi libere ---------- */
@@ -263,7 +351,7 @@ async function apriModifica(env, chat, p, x = {}) {
     chat, x.titolo || p.titolo, x.testo || p.testo, p.originale, x.categoria || p.categoria, p.amb, p.id, Date.now());
 }
 const nonCapito = di => di('Non ho capito bene cosa vuoi fare. Prova a dirlo in un altro modo, oppure premi qui sotto.\n\nPer aggiungere un lavoro mandami la foto.', {
-  bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi del sito' }, { id: 'aiuto', t: 'Aiuto' }] });
+  bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi e sezioni' }, { id: 'altro', t: 'Altro' }] });
 
 // true se il messaggio è stato gestito; false se è la descrizione di un lavoro
 async function libero(x) {
@@ -271,17 +359,31 @@ async function libero(x) {
   const foto = b ? (await uno(env, `SELECT COUNT(*) n FROM bozza_foto WHERE bozza=?`, b.id)).n : 0;
   // con un lavoro aperto da poco, le parole parlano di quello
   if (b && Date.now() - b.agg < NUOVA_DOPO && (b.stato === 'anteprima' || foto)) return false;
-  const lavori = await tutti(env, `SELECT id,titolo,stato FROM prodotti ORDER BY id DESC LIMIT 200`), T = await testi(env);
-  const r = await capisci(env, m.testo, lavori, Object.keys(TESTI).map(k => ({ k, nome: `${SEZIONI[TESTI[k][0]]}, ${TESTI[k][1]}`, v: T[k] })));
+  const lavori = await tutti(env, `SELECT id,titolo,stato FROM prodotti ORDER BY id DESC LIMIT 200`), T = await testi(env), { R, S, nascondibili } = await registro(env);
+  // se avevamo chiesto "di quale lavoro parli?", la risposta completa la frase di prima
+  const prima = JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null')?.frase;
+  const frase = prima ? `${prima}. Intendo: ${m.testo}` : m.testo;
+  const r = await capisci(env, frase, lavori, Object.keys(R).map(k => ({ k, nome: `${S[R[k][0]]}, ${R[k][1]}`, v: T[k] })), {
+    sezioni: nascondibili.map(k => ({ k, nome: S[k] })), cat: await categorie(env), colori: Object.entries(completi(await colori(env))).map(([k, v]) => `${k} #${v}`).join(', ') });
+  if (prima) await cancella(env, 'attesa:' + m.chat);
+  if (r?.altre) await di('Una cosa alla volta: comincio dalla prima, poi dimmi il resto.');
   if (!r) { // senza AI: niente bozze aperte per sbaglio da una richiesta di modifica
     if (!vago(m.testo) && !/^(?:s[iì],?\s+)?(?:cambi|modific|togli|nascond|elimin|cancell|mett|rinomin|chiam|aggiorn|sostitu|mostra)/i.test(m.testo)) return false;
     return await nonCapito(di), true;
   }
   if (r.azione === 'nuovo_lavoro') return false;
   if (b) await fai(env, `UPDATE bozze SET stato='annullata' WHERE id=?`, b.id);
-  if (r.azione === 'testo_sito' && TESTI[r.voce] && !r.valore.trim()) return await sezione(env, di, TESTI[r.voce][0]), true; // vuole cambiarlo ma non dice come
-  if (r.azione === 'testo_sito' && TESTI[r.voce]) return await proponiTesto(env, m, di, r.voce, r.valore), true;
-  if ((r.azione === 'nascondi' || r.azione === 'mostra') && NASCONDIBILI.includes(r.voce)) return await proponiSezione(env, m, di, r.voce, r.azione === 'nascondi'), true;
+  if (r.azione === 'testo_sito' && R[r.voce] && !r.valore.trim()) return await sezione(env, di, R[r.voce][0]), true; // vuole cambiarlo ma non dice come
+  if (r.azione === 'testo_sito' && R[r.voce]) return await proponiTesto(env, m, di, r.voce, r.valore), true;
+  if ((r.azione === 'nascondi' || r.azione === 'mostra') && nascondibili.includes(r.voce)) return await proponiSezione(env, m, di, r.voce, r.azione === 'nascondi'), true;
+  if (r.azione === 'nuova_sezione') return await proponiNuova(env, m, di, r.titolo, r.valore), true;
+  if (r.azione === 'togli' && !r.ids.length && S[r.voce]) return await (r.voce.startsWith('x') ? proponiVia(env, m, di, r.voce) : proponiSezione(env, m, di, r.voce, true)), true;
+  if (r.azione === 'elimina_sezione') return await proponiVia(env, m, di, r.voce), true;
+  if (r.azione === 'sposta_sezione') return await sposta(env, di, x.sito, r.voce, r.valore), true;
+  if (r.azione === 'colore') { const h = daTesto(r.valore); return await (h && PARTI[r.voce] ? proponiColore(env, m, di, x.sito, r.voce, h) : mostraColori(env, di)), true; }
+  if (r.azione === 'categoria_nuova') return await proponiCategoria(env, m, di, { nuova: r.valore }), true;
+  if (r.azione === 'categoria_rinomina') return await proponiCategoria(env, m, di, { da: r.voce, a: r.valore }), true;
+  if (r.azione === 'categoria_elimina') return await proponiCategoria(env, m, di, { via: r.voce }), true;
   if (r.azione === 'foto_ritratto') return await di('Mandami la foto e scrivi nella didascalia “foto per il chi sono”.'), true;
   if (r.azione === 'primo_piano' && r.ids.length) {
     const ok = r.ids.filter(id => lavori.find(p => p.id === id)?.stato === 'online').slice(0, 3);
@@ -293,10 +395,10 @@ async function libero(x) {
   if (!['modifica_lavoro', 'venduto', 'disponibile', 'togli', 'rimetti', 'foto_lavoro'].includes(r.azione)) return await nonCapito(di), true;
   if (!r.ids.length) return await di('Non trovo questo lavoro sul sito. Sceglilo dall’elenco.', { bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }] }), true;
   if (r.ids.length > 1) {
-    await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ frase: m.testo }));
+    await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ frase }));
     return await di('Di quale lavoro parli?', { bottoni: r.ids.slice(0, 10).map(id => ({ id: `quale:${id}:${r.azione}`, t: lavori.find(p => p.id === id).titolo })), elenco: 'Scegli il lavoro' }), true;
   }
-  return await suLavoro(x, r.azione, r.ids[0], m.testo), true;
+  return await suLavoro(x, r.azione, r.ids[0], frase), true;
 }
 async function suLavoro({ env, m, di, base, sito }, azione, id, frase) {
   const p = await uno(env, `SELECT * FROM prodotti WHERE id=?`, id);
@@ -316,9 +418,10 @@ async function suLavoro({ env, m, di, base, sito }, azione, id, frase) {
 async function fotoSpeciale({ env, m, di, k, base }) {
   const ritratto = /\bchi sono\b|\bfoto (?:di laura|mia|profilo|di profilo)\b|\bmia foto\b|\britratto\b/i.test(m.testo);
   const cambia = /\b(?:nuov[ae] foto|foto nuov[ae]|cambia|sostituisci|al posto|altra foto|aggiorna)\b/i.test(m.testo);
-  if (!ritratto && !cambia) return false;
+  const sez = /\bsezione\b/i.test(m.testo) && (await extra(env)).find(y => m.testo.toLowerCase().includes(y.titolo.toLowerCase()));
+  if (!ritratto && !cambia && !sez) return false;
   let id = 0;
-  if (!ritratto) {
+  if (!ritratto && !sez) {
     const l = await tutti(env, `SELECT id,titolo,stato FROM prodotti ORDER BY id DESC LIMIT 200`);
     const r = await capisci(env, m.testo, l, []);
     if (r?.ids.length !== 1) return false;
@@ -328,6 +431,10 @@ async function fotoSpeciale({ env, m, di, k, base }) {
   if (!tipo || buf.byteLength > PESO_MAX) return await di('Questa foto non la so usare. Mandamela come foto normale, non come file.'), true;
   const c = crypto.randomUUID();
   await env.FOTO.put(c, buf, { metadata: { tipo } });
+  if (sez) {
+    await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ fotoSez: sez.id, foto: '/foto/' + c }));
+    return await di(`La metto nella sezione “${sez.titolo}”?`, { foto: `${base}/foto/${c}`, bottoni: SI_NO }), true;
+  }
   if (ritratto) {
     await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ ritratto: '/foto/' + c }));
     return await di('La metto nella sezione “Chi sono”, al posto di quella di adesso?', { foto: `${base}/foto/${c}`, bottoni: [{ id: 'set:si', t: 'Sì, cambia' }, { id: 'set:no', t: 'No' }] }), true;
@@ -393,7 +500,7 @@ async function elabora(env, di, base, b) {
 
 async function anteprima(env, di, base, id, nota = '') {
   const b = await uno(env, `SELECT * FROM bozze WHERE id=?`, id);
-  if (!b.categoria) return di('In quale gruppo lo metto?', { bottoni: CATEGORIE.map((c, i) => ({ id: `cat:${id}:${i}`, t: c })), elenco: 'Scegli il gruppo' });
+  if (!b.categoria) return di('In quale gruppo lo metto?', { bottoni: (await categorie(env)).map((c, i) => ({ id: `cat:${id}:${i}`, t: c.n })), elenco: 'Scegli il gruppo' });
   const f = await fotoBozza(env, b);
   const mie = b.originale && semplice(b.originale).testo !== b.testo;
   await di(`Ecco come si vedrà:\n\n${b.titolo}\n${b.testo}\n\nGruppo: ${b.categoria} · Foto: ${f.length}${b.amb ? '\nCon la nota “foto ambientata”.' : ''}${nota ? '\n\n' + nota : ''}`, {
@@ -484,11 +591,27 @@ async function bottone({ env, m, di, base, sito }) {
     return primi(env, di, sito, 'Fatto! ');
   }
   if (a === 'niente') return di('Va bene, resta com’era.');
-  if (a === 'sezioni') return sezioni(di);
+  if (a === 'altro') return altro(di);
+  if (a === 'sezioni') return sezioni(env, di);
   if (a === 'sez') return sezione(env, di, id);
-  if (a === 'txt' && TESTI[id]) return chiediTesto(env, m, di, id);
-  if (a === 'std' && TESTI[id]) return proponiTesto(env, m, di, id, TESTI[id][2]);
-  if (a === 'vedi' && NASCONDIBILI.includes(id)) return proponiSezione(env, m, di, id, n === 'no');
+  if (a === 'colori') return mostraColori(env, di);
+  if (a === 'parte' && PARTI[id]) return di(`${PARTI[id][0]}: che colore?\n\nPuoi anche dirmelo a parole: “verde acqua chiaro”.`, { bottoni: [...Object.keys(NOMI).map((t, i) => ({ id: `tinta:${id}:${i}`, t })), { id: `tinta:${id}:base`, t: 'Com’era all’inizio' }], elenco: 'Scegli il colore' });
+  if (a === 'tinta' && PARTI[id]) return proponiColore(env, m, di, sito, id, n === 'base' ? PARTI[id][1] : Object.values(NOMI)[Number(n)]);
+  if (a === 'categorie') return mostraCategorie(env, di);
+  if (a === 'cate') return unaCategoria(env, di, num);
+  if (a === 'catr') { const c = (await categorie(env))[num]; if (!c || c.n === 'Altro') return mostraCategorie(env, di); await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ catNuova: c.n, quando: Date.now() })); return di(`Come vuoi chiamare “${c.n}”? Scrivimi il nome nuovo.`); }
+  if (a === 'catv') { const c = (await categorie(env))[num]; return c ? proponiCategoria(env, m, di, { via: c.n }) : mostraCategorie(env, di); }
+  if (a === 'catn') { await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ catNuova: true, quando: Date.now() })); return di('Come si chiama la categoria nuova? Scrivimi il nome.'); }
+  if (a === 'snuova') { await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ sezTitolo: '', quando: Date.now() })); return di('Che titolo ha la sezione nuova? Per esempio: Mercatini.\n\nPer lasciare stare scrivi “annulla”.'); }
+  if (a === 'dove') return dove(env, di, id);
+  if (a === 'sposta') return sposta(env, di, sito, id, n);
+  if (a === 'sdel') return proponiVia(env, m, di, id);
+  if (['txt', 'std', 'vedi'].includes(a)) {
+    const { R, nascondibili } = await registro(env);
+    if (a === 'vedi') return nascondibili.includes(id) ? proponiSezione(env, m, di, id, n === 'no') : sezioni(env, di);
+    if (!R[id]) return sezioni(env, di);
+    return a === 'txt' ? chiediTesto(env, m, di, id) : proponiTesto(env, m, di, id, R[id][2]);
+  }
   if (a === 'quale') { // quale:lavoro:azione, dopo una frase che poteva indicarne più di uno
     const c = JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null');
     await cancella(env, 'attesa:' + m.chat);
@@ -506,11 +629,35 @@ async function bottone({ env, m, di, base, sito }) {
     await cancella(env, 'attesa:' + m.chat);
     if (!c) return di('Questa richiesta è già chiusa.');
     if (id !== 'si') return di('Va bene, resta com’era.');
-    if (c.testo) { await salvaTesto(env, c.testo, c.v); return di(`Fatto! ${TESTI[c.testo][1]} è cambiato.\n\n${sito}${TESTI[c.testo][0] === 'inizio' ? '' : '/#' + ({ messaggi: 'lavori' }[TESTI[c.testo][0]] || TESTI[c.testo][0])}`); }
+    if (c.testo) {
+      const { R } = await registro(env);
+      await salvaTesto(env, c.testo, c.v);
+      const sez = R[c.testo]?.[0];
+      return di(`Fatto! ${R[c.testo]?.[1] || 'Il testo'} è cambiato.\n\n${sito}${sez === 'inizio' ? '' : '/#' + (sez === 'messaggi' ? 'lavori' : sez)}`);
+    }
+    if (c.colori) { await scrivi(env, 'colori', JSON.stringify(c.colori)); return di(`Fatto! I colori sono cambiati.\n\n${sito}`); }
+    if (c.nuovaSez) {
+      const l = await extra(env);
+      if (l.length >= MAX_SEZIONI) return di(`Puoi avere al massimo ${MAX_SEZIONI} sezioni aggiunte. Prima eliminane una.`);
+      const x = { id: 'x' + (Math.max(0, ...l.map(s => Number(s.id.slice(1)))) + 1), titolo: c.nuovaSez.titolo, testo: c.nuovaSez.testo, foto: '', dopo: 'ordinare' };
+      await salvaExtra(env, [...l, x]);
+      return di(`Fatto! La sezione “${x.titolo}” è sul sito, dopo “Come ordinare”.\n\n${sito}/#${x.id}\n\nPer aggiungere una foto mandamela con scritto “foto per la sezione ${x.titolo}”.`, { bottoni: [{ id: 'dove:' + x.id, t: 'Spostala' }] });
+    }
+    if (c.viaSez) { await salvaExtra(env, (await extra(env)).filter(x => x.id !== c.viaSez)); return di(`Fatto! La sezione non c’è più.\n\n${sito}`); }
+    if (c.fotoSez) { const l = await extra(env), x = l.find(y => y.id === c.fotoSez); if (!x) return di('Non trovo più questa sezione.'); x.foto = c.foto; await salvaExtra(env, l); return di(`Fatto! La foto è nella sezione “${x.titolo}”.\n\n${sito}/#${x.id}`); }
+    if (c.cat) {
+      const l = await categorie(env), { nuova, da, a, via } = c.cat;
+      if (nuova) await salvaCategorie(env, [...l.filter(x => x.n !== 'Altro'), { n: nuova }, ...l.filter(x => x.n === 'Altro')].slice(0, MAX_CATEGORIE));
+      if (da) { l.find(x => x.n === da).n = a; await salvaCategorie(env, l); }
+      if (via) await salvaCategorie(env, l.filter(x => x.n !== via));
+      if (da || via) for (const t of ['prodotti', 'bozze']) await fai(env, `UPDATE ${t} SET categoria=? WHERE categoria=?`, a || 'Altro', da || via);
+      return di(nuova ? `Fatto! C’è la categoria “${nuova}”. Sul sito si vede quando ha almeno un lavoro: per spostarcene uno scrivimi, per esempio, “metti la coperta con il tigrotto in ${nuova}”.` : da ? `Fatto! “${da}” adesso si chiama “${a}”.\n\n${sito}` : `Fatto! La categoria “${via}” non c’è più, i suoi lavori sono in “Altro”.\n\n${sito}`);
+    }
     if (c.sezione) {
       const v = (await nascoste(env)).filter(x => x !== c.sezione);
       await scrivi(env, 'nascoste', JSON.stringify(c.nascondi ? [...v, c.sezione] : v));
-      return di(`Fatto! “${SEZIONI[c.sezione]}” adesso ${c.nascondi ? 'è nascosta. I testi restano salvati.' : 'si vede.'}\n\n${sito}`);
+      const { S } = await registro(env);
+      return di(`Fatto! “${S[c.sezione]}” adesso ${c.nascondi ? 'è nascosta. I testi restano salvati.' : 'si vede.'}\n\n${sito}`);
     }
     if (c.ritratto) { await scrivi(env, 'ritratto', c.ritratto); return di(`Fatto! La foto è nella sezione “Chi sono”.\n\n${sito}/#chi`); }
     if (!c.chi) return proponi(env, m, di, { k: c.k, v: c.v });
@@ -537,7 +684,7 @@ async function bottone({ env, m, di, base, sito }) {
   }
   const b = await uno(env, `SELECT * FROM bozze WHERE id=? AND chat=? AND stato='anteprima'`, num, m.chat);
   if (!b) return di('Questo lavoro è già stato chiuso. Per cambiarlo scrivi “i miei prodotti”.');
-  if (a === 'cat') { await fai(env, `UPDATE bozze SET categoria=? WHERE id=?`, CATEGORIE[Number(n)] || 'Altro', num); return anteprima(env, di, base, num); }
+  if (a === 'cat') { await fai(env, `UPDATE bozze SET categoria=? WHERE id=?`, (await categorie(env))[Number(n)]?.n || 'Altro', num); return anteprima(env, di, base, num); }
   if (a === 'cor') { await fai(env, `UPDATE bozze SET agg=? WHERE id=?`, Date.now(), num); return di('Dimmi cosa cambiare, scrivendo o con un vocale.\nPer esempio: “è di cotone, non di lana”.\n\nPer cambiare solo il titolo: “titolo: Borsa verde”.'); }
   if (a === 'mie') { const s = semplice(b.originale); await fai(env, `UPDATE bozze SET testo=? WHERE id=?`, s.testo, num); return anteprima(env, di, base, num); }
   if (a === 'ann') { await fai(env, `UPDATE bozze SET stato='annullata' WHERE id=?`, num); return di('Annullato. Sul sito non è cambiato niente.'); }

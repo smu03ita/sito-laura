@@ -17,6 +17,7 @@ Un solo Cloudflare Worker in JavaScript (moduli ES), senza framework, senza buil
 | `src/canali.js` | traduttori Telegram e WhatsApp: verifica, lettura, download, invio |
 | `src/ai.js` | testi, vocali, categorie, rimozione dei prezzi, alternativa senza AI |
 | `src/testi.js` | tutti i testi del sito modificabili dal bot, con testo di partenza e lunghezza massima |
+| `src/colori.js` | i tre colori modificabili, i nomi e i controlli di leggibilità; genera `/colori.css` |
 | `src/dati.js` | tabelle, impostazioni, contatti, categorie, lavori di esempio |
 | `src/collega.js` | collega i bot aprendo `/collega?c=CODICE` |
 | `src/pagina.js` | HTML del sito, scritto dal server |
@@ -48,7 +49,7 @@ Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
 | `prodotti` | `stato`: `online`, `venduto`, `tolto` (nascosto, non cancellato). `foto`: JSON di percorsi. `amb`: 1 se la foto è ambientata |
 | `bozze` | lavori in preparazione. `stato`: `raccolta` → `anteprima` → `fatta` oppure `annullata`. `prodotto` valorizzato = modifica di uno esistente |
 | `bozza_foto` | foto di una bozza |
-| `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
+| `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `sezioni` (quelle aggiunte: `[{id, titolo, testo, foto, dopo}]`), `colori`, `categorie` (`[{n, da}]`: `da` è il nome di partenza, serve alle parole chiave), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
 | `persone` | chi può usare il bot. `chat` è `tg:<id>` oppure `wa:<numero>` |
 | `visti` | messaggi già gestiti, contro i doppioni |
 
@@ -103,13 +104,20 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 
 | Modifica | Dove |
 |---|---|
-| Categorie | `CATEGORIE` in `dati.js` e parole chiave `PAROLE` in `ai.js`. Sono 9: se ne può aggiungere una sola, l'elenco WhatsApp arriva a 10 |
+| Categorie | si cambiano dal bot. L'elenco di partenza è `DI_PARTENZA` in `dati.js`, le parole chiave sono `PAROLE` in `ai.js`. Massimo 10: è il limite degli elenchi WhatsApp |
 | Tono dei testi | `REGOLE` in `ai.js` |
 | Testi del sito | si cambiano dal bot. Per aggiungerne uno: `TESTI` in `testi.js` e il punto in `pagina.js` |
 | Azioni che l'AI capisce | `AZIONI` e il prompt in `ai.js`, poi `libero` in `bot.js` |
 | Lavori per pagina | `PER_PAGINA` in `public/sito.js` |
-| Colori | variabili `:root` in `public/sito.css` (chiaro e scuro) |
+| Colori | testata, pulsanti e sfondo dal bot; tinte pronte in `NOMI` (`colori.js`), il resto in `public/sito.css` |
 | Nuovo comando | `comando` in `bot.js`, più `AIUTO` e la tabella nel README |
+
+## Aspetto del sito
+Deve sembrare il banco di un'artigiana, non un modello pronto. Scelte da mantenere:
+- Il nome è l'insegna; il bordo all'uncinetto (`public/pizzo.svg`) è l'unico elemento decorativo, insieme ai tratteggi che ricordano le cuciture.
+- Foto con angoli vivi e mai tagliate. Niente pillole, ombre, sfumature, zoom al passaggio del mouse, griglie di schede uguali.
+- Sotto le foto solo informazioni utili (la misura), non frasi ripetute.
+- Tema solo chiaro, perché i colori si cambiano dal bot.
 
 ## Limiti noti
 - Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.

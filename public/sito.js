@@ -20,9 +20,11 @@ const contatti = (dove, testo, frase) => {
   }));
   if (!PERSONE.length) dove.append(el('p', { textContent: 'I contatti arrivano presto.' }));
 };
-const scelte = (dove, voci, ora, su) => {
-  dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus(); } }); b.setAttribute('aria-pressed', v === ora); return b; }));
+const scelte = (dove, voci, ora, su) => { // voci: [nome, quanti]
+  dove.replaceChildren(...voci.map(([v, n], i) => { const b = el('button', { onclick: () => { su(v); dove.children[i]?.focus(); } }, v + ' ', el('span', { textContent: n })); b.setAttribute('aria-pressed', v === ora); return b; }));
 };
+// La misura, se è scritta nella descrizione, si legge già sotto la foto.
+const misura = t => t.match(/\d+(?:[.,]\d+)?\s*[×x]\s*\d+(?:[.,]\d+)?\s*cm|(?:diametro )?circa \d+\s*cm/i)?.[0] || '';
 
 let cat = 'Tutti', pag = 1;
 const PER_PAGINA = 20;
@@ -34,7 +36,7 @@ const trova = (p, gruppo) => {
   return parole($('q')?.value || '').every(w => { const r = w.length > 3 ? w.replace(/[aeiou]$/, '') : w; return dove.some(d => d.startsWith(r)); });
 };
 const griglia = () => {
-  scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; pag = 1; griglia(); });
+  scelte($('f'), [['Tutti', P.length], ...[...new Set(P.map(p => p.c))].map(c => [c, P.filter(p => p.c === c).length]).sort((a, b) => (a[0] === 'Altro') - (b[0] === 'Altro') || b[1] - a[1])], cat, v => { cat = v; pag = 1; griglia(); });
   const cerca = gruppo => P.filter(p => (cat === 'Tutti' || p.c === cat) && trova(p, gruppo));
   let visti = cerca(false);
   if (!visti.length) visti = cerca(true); // solo se serve guarda anche il nome del gruppo
@@ -48,9 +50,8 @@ const griglia = () => {
     return i && n - l[i - 1] > 1 ? [el('span', { textContent: '…' }), b] : [b];
   }), passo('›', pag + 1, 'Pagina successiva')]));
   $('g').replaceChildren(...visti.slice((pag - 1) * PER_PAGINA, pag * PER_PAGINA).map((p, i) => {
-    const s = el('span', { className: 'i' }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }));
-    if (p.venduto) s.append(el('span', { className: 't', textContent: 'Venduto' }));
-    return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
+    const riga = p.venduto ? 'Venduto, chiedimene uno simile' : misura(p.d);
+    return el('button', { className: p.venduto ? 'c via' : 'c', onclick: () => apri(p) }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }), el('h3', { textContent: p.n }), ...(riga ? [el('small', { textContent: riga })] : []));
   }));
 };
 const apri = p => {
@@ -66,10 +67,8 @@ $('d').onclick = e => { if (e.target === $('d')) $('d').close(); };
 $('d').onclose = () => history.replaceState(null, '', location.pathname);
 
 const VOCI = [...T.voci, 'Altro'];
-let k = VOCI[0];
 const commissione = () => {
-  scelte($('k'), VOCI, k, v => { k = v; commissione(); });
-  const altro = k === 'Altro';
+  const k = $('k').value, altro = k === 'Altro';
   contatti($('kc'), `Ciao! Vorrei ordinare ${altro ? 'un lavoro' : k[0].toLowerCase() + k.slice(1)} su commissione.\n${[...(altro ? ['Cosa'] : []), ...T.dati].map(d => d + ': ').join('\n')}`);
 };
 // Foto in alto: calcola le misure perché le tre stiano insieme intere, qualunque forma abbiano.
@@ -89,7 +88,7 @@ if (alto) {
   new ResizeObserver(misura).observe(alto);
 }
 if (P.length) { griglia(); $('q').oninput = () => { if ($('q').value) cat = 'Tutti'; pag = 1; griglia(); }; }
-if ($('k')) commissione();
+if ($('k')) { $('k').append(...VOCI.map(v => el('option', { textContent: v }))); $('k').onchange = commissione; commissione(); }
 if ($('ciao')) contatti($('ciao'), T.ciao);
 const daLink = () => { const p = P.find(p => '#p' + p.id === location.hash); if (p) apri(p); };
 addEventListener('hashchange', daLink); daLink();

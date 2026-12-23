@@ -31,18 +31,33 @@ export const TESTI = {
 export const SEZIONI = { inizio: 'Inizio pagina', commissione: 'Su commissione', ordinare: 'Come ordinare', chi: 'Chi sono', messaggi: 'Messaggi già pronti' };
 export const NASCONDIBILI = ['commissione', 'ordinare', 'chi'];
 
+// Sezioni aggiunte dal bot: [{id, titolo, testo, foto, dopo}]
+export const MAX_SEZIONI = 4;
+export const extra = async env => JSON.parse(await leggi(env, 'sezioni') || '[]');
+export const salvaExtra = (env, l) => scrivi(env, 'sezioni', JSON.stringify(l));
+
+// Tutto quello che si può cambiare adesso: i testi fissi più quelli delle sezioni aggiunte.
+export async function registro(env) {
+  const x = await extra(env), R = { ...TESTI }, S = { ...SEZIONI };
+  for (const s of x) { S[s.id] = s.titolo; R[s.id + '_titolo'] = [s.id, 'Titolo', '', 50]; R[s.id + '_testo'] = [s.id, 'Testo', '', 1200]; }
+  return { R, S, extra: x, nascondibili: [...NASCONDIBILI, ...x.map(s => s.id)] };
+}
 export async function testi(env) {
   const s = JSON.parse(await leggi(env, 'testi') || '{}');
   // nome e chi sono avevano già una riga tutta loro
   for (const k of ['nome', 'chi']) s[k] ??= (await leggi(env, k)) || undefined;
-  return Object.fromEntries(Object.entries(TESTI).map(([k, v]) => [k, s[k] || v[2]]));
+  const T = Object.fromEntries(Object.entries(TESTI).map(([k, v]) => [k, s[k] || v[2]]));
+  for (const x of await extra(env)) { T[x.id + '_titolo'] = x.titolo; T[x.id + '_testo'] = x.testo; }
+  return T;
 }
-export function pulisci(k, v) {
-  v = v.trim().replace(/^[“"«]([\s\S]*)[”"»]$/, '$1').trim().slice(0, TESTI[k][3]);
+export function pulisci(k, v, max) {
+  v = v.trim().replace(/^[“"«]([\s\S]*)[”"»]$/, '$1').trim().slice(0, max);
   if (/^msg_(lavoro|venduto)$/.test(k) && v && !v.includes('{lavoro}')) v += ' ("{lavoro}")'; // senza, non si saprebbe di quale lavoro si parla
   return v;
 }
 export async function salvaTesto(env, k, v) {
+  const m = k.match(/^(x\d+)_(titolo|testo)$/);
+  if (m) { const l = await extra(env), s = l.find(x => x.id === m[1]); if (s) { s[m[2]] = v; await salvaExtra(env, l); } return; }
   const s = JSON.parse(await leggi(env, 'testi') || '{}');
   s[k] = v;
   await scrivi(env, 'testi', JSON.stringify(s));

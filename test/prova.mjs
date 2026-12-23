@@ -155,6 +155,28 @@ await tg(env, { ...foto, caption: 'foto per il chi sono' }); assert.match(ult(),
 risposta = { azione: 'foto_lavoro', ids: [8] }; await tg(env, { ...foto, caption: 'nuova foto per la borsa a treccia' }); assert.match(ult(), /prende il posto/); await tasto(env, tasti()[0]); assert.match((await dati()).P.find(p => p.id === 8).f[0], /^\/foto\//);
 risposta = { azione: 'altro' }; await tg(env, { text: 'quanto costa il sito e chi lo paga?' }); assert.match(ult(), /Non ho capito/);
 risposta = { azione: 'nuovo_lavoro' }; await tg(env, { text: 'borsa rossa in lana con manici di legno' }); assert.match(ult(), /mandami una foto/); await tg(env, foto); await tasto(env, tasti()[0]); assert.equal((await dati()).P.length, 9);
+// sezioni nuove
+risposta = { azione: 'nuova_sezione', titolo: 'Mercatini', valore: 'Domenica sono a <i>Cuneo</i>.' }; await tg(env, { text: 'aggiungi una sezione mercatini, domenica sono a Cuneo' }); assert.match(ult(), /Aggiungo questa sezione/); await tasto(env, 'set:si'); h = await (await pagina(env)).text(); assert.ok(h.includes('id="x1"') && h.includes('&#60;i&#62;Cuneo') && h.includes('href="#x1"'));
+await tasto(env, 'sposta:x1:lavori'); h = await (await pagina(env)).text(); assert.ok(h.indexOf('id="x1"') < h.indexOf('id="commissione"'));
+risposta = { azione: 'testo_sito', voce: 'x1_testo', valore: 'Sabato a Mondovì.' }; await tg(env, { text: 'nei mercatini scrivi sabato a Mondovì' }); await tasto(env, 'set:si'); assert.ok((await (await pagina(env)).text()).includes('Mondovì'));
+await tg(env, { ...foto, caption: 'foto per la sezione Mercatini' }); await tasto(env, 'set:si'); assert.match(await (await pagina(env)).text(), /alt="Mercatini"/);
+await tasto(env, 'snuova'); await tg(env, { text: 'Avvisi' }); await tg(env, { text: 'Chiusa ad agosto' }); await tasto(env, 'set:si'); assert.ok((await (await pagina(env)).text()).includes('id="x2"'));
+risposta = { azione: 'elimina_sezione', voce: 'x1' }; await tg(env, { text: 'elimina la sezione mercatini' }); await tasto(env, 'set:si'); assert.ok(!(await (await pagina(env)).text()).includes('id="x1"'));
+risposta = { azione: 'togli', ids: [], voce: 'x2' }; await tg(env, { text: 'togli gli avvisi' }); assert.match(ult(), /Elimino la sezione/); await tasto(env, 'set:no');
+risposta = { azione: 'venduto', ids: [2] }; await tg(env, { text: 'ho venduto lo scialle' }); assert.match(ult(), /Scialle a righe/); await tasto(env, 'niente');
+risposta = { azione: 'elimina_sezione', voce: 'chi' }; await tg(env, { text: 'elimina il chi sono' }); assert.match(ult(), /solo le sezioni aggiunte/);
+// colori
+risposta = { azione: 'colore', voce: 'testata', valore: '#a9bd9b' }; await tg(env, { text: 'fai la testata verde salvia' }); assert.match(ult(), /Verde salvia/); assert.match(ult(), /\?colori=a9bd9b-/); assert.ok(!(await (await pagina(env)).text()).includes('t=a9bd9b')); await tasto(env, 'set:si'); assert.ok((await (await pagina(env)).text()).includes('t=a9bd9b'));
+risposta = { azione: 'colore', voce: 'pulsanti', valore: '#ffff66' }; await tg(env, { text: 'pulsanti giallo chiaro' }); assert.match(ult(), /ritoccato/); await tasto(env, 'set:no');
+{ const c = await (await app.fetch(new Request(B + '/colori.css?t=22355b&p=ffff00&s=}body{'), env, {})).text(); assert.match(c, /^:root\{--field:#22355b;--su-field:#ffffff;--rose:#[0-9a-f]{6};--bg:#ffffff\}$/); }
+await tasto(env, 'tinta:pagina:6'); assert.match(ult(), /ritoccato/); await tasto(env, 'set:no');
+// categorie
+risposta = { azione: 'categoria_rinomina', voce: 'Borse', valore: 'Borse e pochette' }; await tg(env, { text: 'chiama la categoria borse borse e pochette' }); await tasto(env, 'set:si'); assert.ok((await dati()).P.some(p => p.c === 'Borse e pochette') && !(await dati()).P.some(p => p.c === 'Borse'));
+risposta = { azione: 'categoria_nuova', valore: 'bomboniere' }; await tg(env, { text: 'aggiungi la categoria bomboniere' }); await tasto(env, 'set:si'); await tg(env, { text: 'categorie' }); assert.match(ult(), /Bomboniere: 0/); assert.ok(tasti().length <= 10);
+risposta = { azione: 'categoria_elimina', voce: 'natale' }; await tg(env, { text: 'togli la categoria natale' }); await tasto(env, 'set:si'); assert.ok(!(await dati()).P.some(p => p.c === 'Natale') && (await dati()).P.some(p => p.c === 'Altro'));
+// "di quale lavoro parli?" si può rispondere a parole; più richieste insieme
+risposta = { azione: 'venduto', ids: [1, 7] }; await tg(env, { text: 'ho venduto lo scaldacollo' }); risposta = { azione: 'venduto', ids: [1], altre: true }; await tg(env, { text: 'quello nero' }); assert.match(ult(), /Scaldacollo nero/); assert.ok(inviati.some(x => /Una cosa alla volta/.test(x.text || '')));
+await tasto(env, 'niente');
 assert.equal(cambio('cambia il nome della coperta in Coperta blu'), null); assert.equal(cambio('cambia il nome del sito in Mamy').v, 'Mamy');
 
 // AI che si rompe: si va avanti lo stesso
