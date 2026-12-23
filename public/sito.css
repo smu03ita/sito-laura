@@ -143,3 +143,4 @@ dialog{max-height:calc(100dvh - 24px)}dialog[open]{display:flex;flex-direction:c
 }
 /* Il pulsante per scrivere non deve sembrare una delle scelte lì sopra */
 #kc .b{background:var(--ink);color:var(--bg)}#kc .b:hover{background:color-mix(in srgb,var(--ink) 82%,var(--bg))}#kc .b.o{background:none;color:var(--ink)}
+#g{overflow-anchor:none}#lavori h2:focus{outline:none}

@@ -76,7 +76,12 @@ const griglia = () => {
   visti = ordina(visti);
   const tot = Math.ceil(visti.length / PER_PAGINA);
   pag = Math.min(pag, Math.max(tot, 1));
-  const vai = n => { pag = n; griglia(); $('lavori').scrollIntoView(); $('pag').querySelector('[aria-current]')?.focus({ preventScroll: true }); };
+  // Cambiando pagina si riparte subito dall'alto. Senza scorrimento lento: sul telefono si interrompe mentre arrivano le foto nuove.
+  const vai = n => {
+    pag = n; griglia();
+    const t = $('lavori').querySelector('h2'), su = () => $('lavori').scrollIntoView({ behavior: 'instant' });
+    t.tabIndex = -1; t.focus({ preventScroll: true }); su(); requestAnimationFrame(su);
+  };
   const passo = (t, n, nome) => el('button', { textContent: t, disabled: n < 1 || n > tot, onclick: () => vai(n), ariaLabel: nome });
   $('pag').replaceChildren(...(tot < 2 ? [] : [passo('‹', pag - 1, 'Pagina precedente'), ...Array.from({ length: tot }, (_, i) => i + 1).filter(n => tot < 8 || n === 1 || n === tot || Math.abs(n - pag) < 2).flatMap((n, i, l) => {
     const b = passo(String(n), n, `Pagina ${n}`); if (n === pag) b.setAttribute('aria-current', 'page');
