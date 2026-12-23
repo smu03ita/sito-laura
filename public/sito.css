@@ -141,3 +141,5 @@ dialog{max-height:calc(100dvh - 24px)}dialog[open]{display:flex;flex-direction:c
 .f{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:max-content;margin-inline:-16px;padding:4px 16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:16px;scrollbar-width:none}.f::-webkit-scrollbar{display:none}
 .f button{white-space:nowrap}#commissione .f{margin-inline:-16px}
 }
+/* Il pulsante per scrivere non deve sembrare una delle scelte lì sopra */
+#kc .b{background:var(--ink);color:var(--bg)}#kc .b:hover{background:color-mix(in srgb,var(--ink) 82%,var(--bg))}#kc .b.o{background:none;color:var(--ink)}
