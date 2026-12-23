@@ -2,15 +2,23 @@
 const $ = i => document.getElementById(i), { P, C } = JSON.parse($('dati').textContent);
 const el = (t, o = {}, ...f) => { const x = Object.assign(document.createElement(t), o); x.append(...f); return x; };
 
-// Il primo contatto impostato è il pulsante grande, gli altri sono collegamenti sotto.
-const MODI = [
-  ['whatsapp', 'WhatsApp', t => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(t)}`],
-  ['telegram', 'Telegram', t => `https://t.me/${C.telegram}?text=${encodeURIComponent(t)}`],
-  ['email', 'email', t => `mailto:${C.email}?subject=${encodeURIComponent('Dal sito')}&body=${encodeURIComponent(t)}`],
-].filter(([k]) => C[k]);
+// Per ogni persona il primo contatto impostato è il pulsante grande, gli altri sono collegamenti sotto.
+const MODI = {
+  whatsapp: ['WhatsApp', (v, t) => `https://wa.me/${v}?text=${encodeURIComponent(t)}`],
+  telegram: ['Telegram', (v, t) => `https://t.me/${v}?text=${encodeURIComponent(t)}`],
+  email: ['email', (v, t) => `mailto:${v}?subject=${encodeURIComponent('Dal sito')}&body=${encodeURIComponent(t)}`],
+};
+const PERSONE = C.map(c => ({ nome: c.nome, vie: Object.keys(MODI).filter(k => c[k]).map(k => [k, c[k]]) })).filter(c => c.vie.length);
 const contatti = (dove, testo, frase) => {
-  const nodi = MODI.map(([k, n, url], i) => el('a', { href: url(testo), target: k === 'email' ? '' : '_blank', rel: 'noopener', className: i ? '' : 'b', textContent: i ? n[0].toUpperCase() + n.slice(1) : frase || (k === 'email' ? 'Scrivimi una email' : `Scrivimi su ${n}`) }));
-  dove.replaceChildren(...(nodi.length ? [nodi[0], ...(nodi[1] ? [el('div', { className: 'altri' }, 'Oppure: ', ...nodi.slice(1))] : [])] : [el('p', { textContent: 'I contatti arrivano presto.' })]));
+  const link = ([k, v], o) => el('a', { href: MODI[k][1](v, testo), target: k === 'email' ? '' : '_blank', rel: 'noopener', ...o });
+  const piu = PERSONE.length > 1;
+  dove.replaceChildren(...PERSONE.map(({ nome, vie }, i) => {
+    const k = vie[0][0], via = k === 'email' ? 'con una email' : `su ${MODI[k][0]}`;
+    const r = el('div', { className: 'chi' }, link(vie[0], { className: i ? 'b o' : 'b', textContent: piu ? `Scrivi a ${nome} ${via}` : frase || (k === 'email' ? 'Scrivimi una email' : `Scrivimi ${via}`) }));
+    if (vie[1]) r.append(el('div', { className: 'altri' }, 'Oppure: ', ...vie.slice(1).map(v => link(v, { textContent: v[0] === 'email' ? 'Email' : MODI[v[0]][0] }))));
+    return r;
+  }));
+  if (!PERSONE.length) dove.append(el('p', { textContent: 'I contatti arrivano presto.' }));
 };
 const scelte = (dove, voci, ora, su) => {
   dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus(); } }); b.setAttribute('aria-pressed', v === ora); return b; }));

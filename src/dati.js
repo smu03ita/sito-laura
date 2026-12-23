@@ -43,13 +43,24 @@ export async function prepara(env) {
 }
 
 export async function impostazioni(env) {
-  const o = { nome: 'Fatto a mano', whatsapp: '', telegram: '', email: '', chi: '', prova: '1', dominio: '' };
-  for (const r of await tutti(env, `SELECT k,v FROM impostazioni WHERE k IN('nome','whatsapp','telegram','email','chi','prova','dominio')`)) o[r.k] = r.v;
+  const o = { nome: 'Fatto a mano', chi: '', prova: '1', dominio: '' };
+  for (const r of await tutti(env, `SELECT k,v FROM impostazioni WHERE k IN('nome','chi','prova','dominio')`)) o[r.k] = r.v;
   return o;
 }
 export const leggi = async (env, k) => (await uno(env, `SELECT v FROM impostazioni WHERE k=?`, k))?.v ?? null;
 export const scrivi = (env, k, v) => fai(env, `INSERT INTO impostazioni VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, k, v);
 export const cancella = (env, k) => fai(env, `DELETE FROM impostazioni WHERE k=?`, k);
+
+// I contatti: [{nome, whatsapp, telegram, email, on}]. Sul sito vanno solo quelli con "on".
+export async function rubrica(env) {
+  const c = await leggi(env, 'contatti');
+  if (c) return JSON.parse(c);
+  const v = {}; // prima versione: un contatto solo, senza nome
+  for (const r of await tutti(env, `SELECT k,v FROM impostazioni WHERE k IN('whatsapp','telegram','email')`)) v[r.k] = r.v;
+  if (!v.whatsapp && !v.telegram && !v.email) return [];
+  return [{ nome: (await uno(env, `SELECT nome FROM persone ORDER BY quando LIMIT 1`))?.nome || 'Gestore', whatsapp: '', telegram: '', email: '', ...v, on: true }];
+}
+export const salvaRubrica = (env, l) => scrivi(env, 'contatti', JSON.stringify(l));
 
 export function codice(n = 8) {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(n));

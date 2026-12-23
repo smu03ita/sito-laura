@@ -1,5 +1,5 @@
 // La conversazione: uguale su Telegram e su WhatsApp.
-import { CATEGORIE, uno, tutti, fai, impostazioni, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
+import { CATEGORIE, uno, tutti, fai, impostazioni, rubrica, salvaRubrica, leggi, scrivi, cancella, codice, tipoFoto } from './dati.js';
 import { componi, correggi, trascrivi, semplice, haPrezzo } from './ai.js';
 import { canale, uguali } from './canali.js';
 
@@ -50,7 +50,7 @@ async function entra({ env, m, di }) {
   if (!ok) return;
   await fai(env, `INSERT OR IGNORE INTO persone VALUES(?,?,?)`, m.chat, m.nome.slice(0, 40) || 'Senza nome', Date.now());
   await di(`Ciao${m.nome ? ' ' + m.nome : ''}! Da adesso puoi aggiornare il sito da qui.`);
-  if (primo) return di('Per prima cosa imposta i contatti. Scrivimi, uno alla volta:\n\ncambia whatsapp 333 1234567\ncambia telegram @nomeutente\ncambia email nome@esempio.it');
+  if (primo) return di('Per prima cosa imposta i contatti. Scrivimi, uno alla volta:\n\nwhatsapp di Laura 333 1234567\ntelegram di Laura @nomeutente\nemail di Laura nome@esempio.it\n\nPuoi salvare più persone e scegliere chi si vede sul sito.');
   return menu(di);
 }
 
@@ -61,10 +61,11 @@ const AIUTO = `Cosa puoi scrivermi:
 
 i miei prodotti
 contatti
-cambia whatsapp 333 1234567
-cambia telegram @nomeutente
-cambia email nome@esempio.it
-togli telegram (o whatsapp, email)
+whatsapp di Laura 333 1234567
+telegram di Laura @nomeutente
+email di Laura nome@esempio.it
+togli telegram di Laura
+usa Laura / usa tutti: chi si vede sul sito
 cambia nome Le creazioni di Anna
 cambia chi sono Ho iniziato a…
 invita: codice per far entrare un’altra persona o un altro numero
@@ -82,29 +83,41 @@ export function numero(s) {
 export function cambio(t) {
   // "Sì, puoi cambiare…", "ok cambia…": conta quello che viene dopo
   t = t.trim().replace(/^(?:(?:s[iì]|ok|allora|ciao|senti|per favore|per piacere|puoi|potresti|vorrei|voglio|devo|devi|bisogna)(?=[\s,.:!])[\s,.:!]*)+/i, '');
-  // anche solo il contatto, senza altre parole
-  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(t)) return { k: 'email', v: t.toLowerCase() };
-  if (/^\+?[\d\s./-]{9,20}$/.test(t) && numero(t)) return { k: 'whatsapp', v: numero(t) };
-  if (/^(?:il mio |la mia |mio |mia )?(?:whats?app|telegram|e-?mail|mail|numero|cellulare|telefono)\b[\s:è]*(?:\+?[\d\s./-]{9,20}|@\w{5,32}|\S+@\S+)$/i.test(t)) t = 'metti ' + t;
   let r = t.match(/^cambi\w*\s+(?:il\s+)?nome(?:\s+del\s+sito)?(?:\s+in)?\s*:?\s+([\s\S]+)$/i);
   if (r) return { k: 'nome', v: r[1].trim().slice(0, 40) };
   r = t.match(/^cambi\w*\s+(?:il\s+)?chi\s+sono(?:\s+in)?\s*:?\s+([\s\S]+)$/i);
   if (r) return { k: 'chi', v: r[1].trim().slice(0, 900) };
+  const bello = n => n.toLowerCase().replace(/(^|[\s'’-])\S/g, x => x.toUpperCase());
+  const NOME = "[a-zà-ÿ'’]{2,20}", CANALE = "whats?app|telegram|e-?mail|mail|numero|cellulare|telefono";
+  let chi = '';
+  // di chi è: "di Laura", "whatsapp Laura 333…", "Laura 333…", "il mio numero…"
+  const via = (re, n) => { const x = t.match(re); if (!x || /^(?:in|con|nuovo|nuova|sito|numero|mio|mia|whats?app|telegram|e-?mail|mail|cellulare|telefono)$/i.test(x[n])) return; chi = bello(x[n]); t = t.replace(x[0], x[0].replace(new RegExp(`(?:di\\s+)?${x[n]}\\s*`, 'i'), '')).trim(); };
+  if (new RegExp(`\\b(?:${CANALE})\\b`, 'i').test(t)) {
+    via(new RegExp(`\\bdi\\s+(${NOME})(?=\\s|$|[.:])`, 'i'), 1);
+    if (!chi) via(new RegExp(`\\b(${CANALE})\\s+(${NOME})\\s+(?=[@+\\d]|\\S+@)`, 'i'), 2);
+    if (!chi && /\bmi[oa]\b/i.test(t)) chi = '*';
+  } else via(new RegExp(`^(${NOME})\\s+(?=[+\\d][\\d\\s./-]{8,19}$|\\S+@\\S+$)`, 'i'), 1);
+  const c = (k, v) => ({ k, v, ...(chi && { chi }) });
+
   r = t.match(/^(?:togli|cancella|elimina)\s+(?:il\s+|la\s+|l[’'])?(?:contatto\s+)?(whatsapp|telegram|e-?mail)\.?$/i);
-  if (r) return { k: r[1].toLowerCase().replace('e-mail', 'email'), v: '' };
-  if (!/^(?:cambi|modific|impost|mett|aggiorn|nuov)/i.test(t)) return null;
+  if (r) return c(r[1].toLowerCase().replace('e-mail', 'email'), '');
+  // anche solo il contatto, senza altre parole
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(t)) return c('email', t.toLowerCase());
+  if (/^\+?[\d\s./-]{9,20}$/.test(t) && numero(t)) return c('whatsapp', numero(t));
+  if (new RegExp(`^(?:il |la |l[’'])?(?:mi[oa] )?(?:nuov[oa] )?(?:${CANALE})\\b[\\s:è]*(?:\\+?[\\d\\s./-]{9,20}|@\\w{5,32}|\\S+@\\S+)$`, 'i').test(t)) t = 'metti ' + t;
+  if (!/^(?:cambi|modific|impost|mett|aggiorn|aggiung|nuov)/i.test(t)) return null;
   const forte = /^cambi/i.test(t);
   if (/\be-?mail\b|\bmail\b/i.test(t)) {
     const e = t.match(/[^\s@<>"'?&]+@[^\s@<>"'?&]+\.[a-z]{2,}/i);
-    return e ? { k: 'email', v: e[0].toLowerCase() } : forte ? { k: 'email', no: 'cambia email nome@esempio.it' } : null;
+    return e ? c('email', e[0].toLowerCase()) : forte ? { k: 'email', no: 'email di Laura nome@esempio.it' } : null;
   }
   if (/telegram/i.test(t)) {
     const u = t.match(/(?:@|t\.me\/)([a-z]\w{4,31})\b/i) || t.match(/telegram\s+(?:in\s+|con\s+)?([a-z]\w{4,31})\s*$/i);
-    return u ? { k: 'telegram', v: u[1] } : forte ? { k: 'telegram', no: 'cambia telegram @nomeutente' } : null;
+    return u ? c('telegram', u[1]) : forte ? { k: 'telegram', no: 'telegram di Laura @nomeutente' } : null;
   }
   if (/whats?app|numero|cellulare|telefono/i.test(t)) {
     const n = numero(t.match(/\+?\d[\d\s./-]{7,}/)?.[0] || '');
-    return n ? { k: 'whatsapp', v: n } : forte ? { k: 'whatsapp', no: 'cambia whatsapp 333 1234567' } : null;
+    return n ? c('whatsapp', n) : forte ? { k: 'whatsapp', no: 'whatsapp di Laura 333 1234567' } : null;
   }
   return null;
 }
@@ -142,17 +155,50 @@ async function comando({ env, m, di, base, sito }) {
     if (b?.stato === 'anteprima') return await bottone({ env, m: { ...m, testo: (b.categoria ? 'pub:' : 'cat:') + b.id }, di, base, sito }), true;
     if (si) return true;
   }
+  const u = p.match(/^(?:usa|mostra)\s+(?:solo\s+)?(?:i\s+contatti\s+di\s+)?(.+)$/);
+  if (u) {
+    const l = await rubrica(env), n = /^(?:tutti|entrambi|tutte e due)/.test(u[1]) ? 'tutti' : l.findIndex(x => x.nome.toLowerCase() === u[1].trim());
+    if (n === -1) return false;
+    return await usa(env, di, sito, n), true;
+  }
+  const attesa = JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null');
+  if (attesa?.aspettaNome && /^[a-zà-ÿ'’ ]{2,20}$/i.test(t)) return await proponi(env, m, di, { k: attesa.k, v: attesa.v, chi: t.trim().replace(/(^|\s)\S/g, x => x.toUpperCase()) }), true;
   const c = cambio(t);
   if (!c) return false;
   if (c.no) return await di(`Non ho capito il nuovo contatto. Scrivilo così:\n\n${c.no}`), true;
-  const ora = (await impostazioni(env))[c.k];
-  await scrivi(env, 'attesa:' + m.chat, JSON.stringify(c));
-  await di(`${COSA[c.k]}\n\nAdesso: ${mostra(c.k, ora)}\nDiventa: ${mostra(c.k, c.v)}\n\nConfermi?`, { bottoni: [{ id: 'set:si', t: 'Sì, cambia' }, { id: 'set:no', t: 'No' }] });
-  return true;
+  return await proponi(env, m, di, c), true;
+}
+
+/* ---------- contatti: di chi sono e chi si vede ---------- */
+const mio = m => (m.nome.trim().split(/\s+/)[0] || 'Io').slice(0, 20);
+async function proponi(env, m, di, c) {
+  const salva = o => scrivi(env, 'attesa:' + m.chat, JSON.stringify(o));
+  const conferma = (ora, di_chi = '') => di(`${COSA[c.k]}${di_chi}\n\nAdesso: ${mostra(c.k, ora)}\nDiventa: ${mostra(c.k, c.v)}\n\nConfermi?`, { bottoni: [{ id: 'set:si', t: 'Sì, cambia' }, { id: 'set:no', t: 'No' }] });
+  if (c.k === 'nome' || c.k === 'chi') { await salva(c); return conferma((await impostazioni(env))[c.k]); }
+  const l = await rubrica(env);
+  if (c.chi === '*') c.chi = mio(m);
+  if (!c.chi && !c.v && l.length === 1) c.chi = l[0].nome;
+  if (!c.chi) {
+    const nomi = [...new Set([...l.map(x => x.nome), ...(c.v ? [mio(m)] : [])])].slice(0, 8);
+    await salva({ ...c, nomi });
+    return di(`${COSA[c.k]}: ${mostra(c.k, c.v)}\n\nDi chi è?`, { bottoni: [...nomi.map((n, i) => ({ id: 'dichi:' + i, t: n })), ...(c.v ? [{ id: 'dichi:altro', t: 'Un’altra persona' }] : [])], elenco: 'Scegli la persona' });
+  }
+  await salva(c);
+  return conferma(l.find(x => x.nome.toLowerCase() === c.chi.toLowerCase())?.[c.k], ' di ' + c.chi);
+}
+const scelteUso = l => [...l.map((x, i) => ({ id: 'usa:' + i, t: 'Solo ' + x.nome })).slice(0, 8), ...(l.length > 1 ? [{ id: 'usa:tutti', t: l.length === 2 ? 'Tutti e due' : 'Tutti' }] : [])];
+async function usa(env, di, sito, n) {
+  const l = await rubrica(env);
+  if (n !== 'tutti' && !l[n]) return di('Non trovo più questa persona.');
+  l.forEach((x, i) => { x.on = n === 'tutti' || i === n; });
+  await salvaRubrica(env, l);
+  return di(`Fatto! Sul sito adesso si può scrivere a: ${l.filter(x => x.on).map(x => x.nome).join(' e ')}.\n\n${sito}`);
 }
 async function contatti(env, di) {
-  const i = await impostazioni(env);
-  await di(`I contatti che si vedono sul sito:\n\nWhatsApp: ${mostra('whatsapp', i.whatsapp)}\nTelegram: ${mostra('telegram', i.telegram)}\nEmail: ${mostra('email', i.email)}\n\nPer cambiarne uno scrivimi, per esempio:\ncambia whatsapp 333 1234567`);
+  const l = await rubrica(env);
+  if (!l.length) return di('Non c’è ancora nessun contatto. Scrivimi, per esempio:\n\nwhatsapp di Laura 333 1234567');
+  await di(l.map(x => `${x.nome} – ${x.on ? 'si vede sul sito' : 'nascosto'}\nWhatsApp: ${mostra('whatsapp', x.whatsapp)}\nTelegram: ${mostra('telegram', x.telegram)}\nEmail: ${mostra('email', x.email)}`).join('\n\n') + '\n\nPer cambiarne uno scrivimi, per esempio:\nwhatsapp di Laura 333 1234567' + (l.length > 1 ? '\n\nChi si deve vedere sul sito?' : ''),
+    l.length > 1 ? { bottoni: scelteUso(l), elenco: 'Chi si vede' } : {});
 }
 async function persone(env, m, di) {
   const l = await tutti(env, `SELECT rowid r,* FROM persone ORDER BY quando`);
@@ -246,13 +292,27 @@ async function bottone({ env, m, di, base, sito }) {
     const r = await fai(env, `DELETE FROM persone WHERE rowid=? AND chat!=?`, num, m.chat);
     return di(r.meta.changes ? 'Fatto: non può più usare il bot.' : 'Era già stata tolta.');
   }
+  if (a === 'usa') return usa(env, di, sito, id === 'tutti' ? id : num);
+  if (a === 'dichi') {
+    const c = JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null');
+    if (!c?.nomi) return di('Questa richiesta è già chiusa.');
+    if (id === 'altro') { await scrivi(env, 'attesa:' + m.chat, JSON.stringify({ k: c.k, v: c.v, aspettaNome: true })); return di('Come si chiama? Scrivimi solo il nome.'); }
+    return proponi(env, m, di, { k: c.k, v: c.v, chi: c.nomi[num] || mio(m) });
+  }
   if (a === 'set') {
     const c = JSON.parse(await leggi(env, 'attesa:' + m.chat) || 'null');
     await cancella(env, 'attesa:' + m.chat);
     if (!c) return di('Questa richiesta è già chiusa.');
     if (id !== 'si') return di('Va bene, resta com’era.');
-    await scrivi(env, c.k, c.v);
-    return di(`Fatto! ${COSA[c.k]}: ${mostra(c.k, c.v)}\n\nControlla che sia giusto: ${sito}`);
+    if (c.k === 'nome' || c.k === 'chi') { await scrivi(env, c.k, c.v); return di(`Fatto! ${COSA[c.k]}: ${c.v}\n\n${sito}`); }
+    if (!c.chi) return di('Dimmi prima di chi è: scrivimi di nuovo il contatto.');
+    const l = await rubrica(env);
+    let x = l.find(y => y.nome.toLowerCase() === c.chi.toLowerCase());
+    if (!x) l.push(x = { nome: c.chi, whatsapp: '', telegram: '', email: '', on: !l.some(y => y.on) });
+    x[c.k] = c.v;
+    await salvaRubrica(env, l);
+    if (x.on) return di(`Fatto! ${COSA[c.k]} di ${x.nome}: ${mostra(c.k, c.v)}\n\nControlla che sia giusto: ${sito}`);
+    return di(`Salvato! ${COSA[c.k]} di ${x.nome}: ${mostra(c.k, c.v)}\n\nPer ora sul sito si vede solo ${l.filter(y => y.on).map(y => y.nome).join(' e ')}. Chi si deve vedere?`, { bottoni: scelteUso(l), elenco: 'Chi si vede' });
   }
   if (['p', 'vend', 'disp', 'mod', 'togli', 'rimetti'].includes(a)) {
     const p = await uno(env, `SELECT * FROM prodotti WHERE id=?`, num);

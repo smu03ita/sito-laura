@@ -52,7 +52,9 @@ assert.deepEqual(cambio('cambia il numero whatsapp in 333 1234567'), { k: 'whats
 assert.deepEqual(cambio('Cambia telegram @maria_crea'), { k: 'telegram', v: 'maria_crea' });
 assert.deepEqual(cambio('cambia telegram in maria_crea'), { k: 'telegram', v: 'maria_crea' });
 assert.deepEqual(cambio('cambia l’email: Zia@Esempio.it'), { k: 'email', v: 'zia@esempio.it' });
-for (const f of ['Si cambia whatsapp 3331234567', 'sì, puoi cambiare il numero in 333 123 4567', '3331234567', 'whatsapp 333 1234567', 'Il mio numero è +39 333 1234567']) assert.deepEqual(cambio(f), { k: 'whatsapp', v: '393331234567' }, f);
+for (const f of ['Si cambia whatsapp 3331234567', 'sì, puoi cambiare il numero in 333 123 4567', '3331234567', 'whatsapp 333 1234567', 'Il mio numero è +39 333 1234567']) assert.deepEqual((({ k, v }) => ({ k, v }))(cambio(f)), { k: 'whatsapp', v: '393331234567' }, f);
+for (const f of ['whatsapp di Laura 333 1234567', 'cambia il whatsapp di laura in 333 1234567', 'whatsapp laura 3331234567', 'Laura 333 1234567', 'il numero di Laura è 333 1234567', 'Sì cambia il numero di Laura 3331234567']) assert.deepEqual(cambio(f), { k: 'whatsapp', v: '393331234567', chi: 'Laura' }, f);
+assert.deepEqual(cambio('telegram di Laura laura_crea'.replace('telegram', 'cambia telegram')), { k: 'telegram', v: 'laura_crea', chi: 'Laura' }); assert.deepEqual(cambio('email Laura l@esempio.it'), { k: 'email', v: 'l@esempio.it', chi: 'Laura' }); assert.deepEqual(cambio('togli telegram di Laura'), { k: 'telegram', v: '', chi: 'Laura' }); assert.equal(cambio('il mio numero è 333 1234567').chi, '*'); assert.equal(cambio('borsa di lana porta telefono'), null); assert.equal(cambio('custodia di lana per cellulare'), null);
 assert.equal(cambio('email zia@esempio.it').v, 'zia@esempio.it'); assert.equal(cambio('telegram @maria_crea').v, 'maria_crea');
 assert.equal(cambio('borsa porta telefono 20x30'), null); assert.equal(cambio('sciarpa lunga 180 cm'), null); assert.equal(cambio('Sicuramente di lana'), null);
 assert.deepEqual(cambio('togli telegram'), { k: 'telegram', v: '' });
@@ -68,11 +70,18 @@ assert.equal(await manda(env, '/whatsapp', '{}', { 'x-hub-signature-256': 'sha25
 await tg(env, { text: 'ciao' }, 666); assert.equal(inviati.length, 0, 'agli estranei non risponde');
 await tg(env, { text: '/start ABCDEFGH' }); assert.match(ult(), /contatti/);
 inviati = []; await tg(env, { text: 'ABCDEFGH' }, 666); assert.equal(inviati.length, 0, 'il codice iniziale vale una volta');
-await tg(env, { text: 'cambia whatsapp 333 1234567' }); assert.match(ult(), /\+393331234567/); assert.deepEqual(tasti(), ['set:si', 'set:no']);
+await tg(env, { text: 'cambia whatsapp 333 1234567' }); assert.match(ult(), /Di chi/); assert.deepEqual(tasti(), ['dichi:0', 'dichi:altro']); await tasto(env, 'dichi:0'); assert.match(ult(), /\+393331234567/); assert.deepEqual(tasti(), ['set:si', 'set:no']);
 assert.ok(!(await (await pagina(env)).text()).includes('393331234567'), 'prima della conferma non cambia');
 await tasto(env, 'set:si'); assert.ok((await (await pagina(env)).text()).includes('393331234567'));
-await tg(env, { text: 'Sì cambia email zia@esempio.it' }); await tg(env, { text: 'Sì' }); assert.ok((await (await pagina(env)).text()).includes('zia@esempio.it'));
-await tg(env, { text: 'cambia email boh' }); assert.match(ult(), /cambia email nome@/);
+await tg(env, { text: 'Sì cambia la mia email zia@esempio.it' }); await tg(env, { text: 'Sì' }); assert.ok((await (await pagina(env)).text()).includes('zia@esempio.it'));
+// Laura: salvata ma nascosta finché non la scelgo
+const C = async () => JSON.parse((await (await pagina(env)).text()).match(/<script type="application\/json" id="dati">(.*?)<\/script>/)[1]).C;
+await tg(env, { text: 'whatsapp di Laura 333 7654321' }); await tg(env, { text: 'sì' }); assert.match(ult(), /Chi si deve vedere/); assert.deepEqual(tasti(), ['usa:0', 'usa:1', 'usa:tutti']);
+assert.deepEqual((await C()).map(c => c.nome), ['Samu']); await tasto(env, 'usa:1'); assert.deepEqual((await C()).map(c => c.nome), ['Laura']);
+assert.ok(!(await (await pagina(env)).text()).includes('393331234567'), 'chi è nascosto non compare nel codice'); await tg(env, { text: 'usa tutti' }); assert.equal((await C()).length, 2);
+await tg(env, { text: 'usa Laura' }); await tg(env, { text: 'contatti' }); assert.match(ult(), /Samu – nascosto/);
+await tg(env, { text: '333 9999999' }); await tasto(env, 'dichi:altro'); await tg(env, { text: 'anna' }); assert.match(ult(), /WhatsApp di Anna/); await tasto(env, 'set:no');
+await tg(env, { text: 'cambia email boh' }); assert.match(ult(), /email di Laura nome@/);
 
 // due foto e una didascalia insieme = un lavoro solo, una risposta sola
 inviati = [];

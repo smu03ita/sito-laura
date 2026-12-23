@@ -8,7 +8,7 @@ Indirizzo: https://sito-laura.sito-laura.workers.dev. Ogni modifica al ramo `mai
 1. Su Telegram scrivi a **@BotFather** `/newbot` e copia la chiave che ti dà.
 2. Su Cloudflare: Workers & Pages > sito-laura > Settings > Variables and Secrets. Aggiungi un **Secret** `TELEGRAM_TOKEN` con la chiave.
 3. Apri il link di collegamento (`/collega?c=CODICE`, dove CODICE è il secret omonimo) e premi "Apri il bot".
-4. Scrivi al bot i contatti: `cambia whatsapp 333 1234567`, `cambia telegram @nomeutente`, `cambia email nome@esempio.it`.
+4. Scrivi al bot i contatti: `whatsapp di Laura 333 1234567`, `telegram di Laura @nomeutente`, `email di Laura nome@esempio.it`. Si possono salvare più persone; `usa Laura` o `usa tutti` decide chi si vede sul sito.
 
 ## Parte 2: WhatsApp (circa 30-45 minuti)
 I nomi delle voci di Meta cambiano spesso: se una non corrisponde, cerca quella più simile.
