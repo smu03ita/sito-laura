@@ -80,9 +80,10 @@ const griglia = () => {
     const b = passo(String(n), n, `Pagina ${n}`); if (n === pag) b.setAttribute('aria-current', 'page');
     return i && n - l[i - 1] > 1 ? [el('span', { textContent: '…' }), b] : [b];
   }), passo('›', pag + 1, 'Pagina successiva')]));
+  let timbri = 0; // a destra e a sinistra a turno, con un'inclinazione che dipende dal lavoro
   $('g').replaceChildren(...visti.slice((pag - 1) * PER_PAGINA, pag * PER_PAGINA).map((p, i) => {
     const s = el('span', { className: 'i' }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }));
-    if (p.venduto) s.append(el('span', { className: 't', textContent: 'Venduto' }));
+    if (p.venduto) s.append(el('span', { className: `t ${timbri++ % 2 ? 'sx' : 'dx'} g${p.id % 4}`, textContent: 'Venduto' }));
     return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
   }));
 };

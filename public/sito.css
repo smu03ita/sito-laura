@@ -42,9 +42,8 @@ nav a:hover{text-decoration:underline}
 .c{display:inline-block;width:100%;margin-bottom:30px;break-inside:avoid;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .c span.i{position:relative;display:block;width:100%;border-radius:18px;overflow:hidden;background:var(--panel)}
 .c img{width:100%;height:auto;transition:transform .3s}.c:hover img{transform:scale(1.04)}
-.t{position:absolute;left:12px;top:12px;background:#2a1219;color:#fff;font-weight:700;font-size:14px;padding:4px 12px;border-radius:14px}
 .c h3{font-size:22px;margin:14px 0 4px}.c small{font-size:15px;color:var(--soft)}
-@media(max-width:620px){#g{columns:2;column-gap:12px}.c{margin-bottom:22px}.c h3{font-size:18px}.t{left:8px;top:8px}}
+@media(max-width:620px){#g{columns:2;column-gap:12px}.c{margin-bottom:22px}.c h3{font-size:18px}}
 
 
 #commissione{background:var(--panel);padding-block:clamp(40px,6vw,68px)}
@@ -125,3 +124,11 @@ dialog{max-height:calc(100dvh - 24px)}dialog[open]{display:flex;flex-direction:c
 .d .note{white-space:nowrap;font-size:min(12px,calc((52vw - 46px)/25));line-height:1.35;padding:6px 18px 0;color:var(--soft)}
 @media(min-width:621px){.d{grid-template-rows:1fr auto}.d>.note{grid-column:1;grid-row:2;padding:7px 14px 9px}.d>div:not(.gal){grid-column:2;grid-row:1/3}}
 @media(max-width:620px){.d .note{flex:none;font-size:min(12px,calc((100vw - 60px)/26.2))}.d>.note:not([hidden])+div{padding-top:8px}}
+/* Venduto: un timbro rosso che esce un po' dall'angolo, ogni volta messo in modo leggermente diverso */
+.c:has(.t):hover img{transform:none}
+.c span.i:has(.t){overflow:visible}.c span.i:has(.t) img{border-radius:18px}#g:has(.t){margin-top:14px}
+.t{--g:9deg;position:absolute;z-index:1;top:-12px;transform:rotate(var(--g));background:#c4122f;color:#fff;font:400 29px/1 Caprasimo,serif;padding:12px 20px 14px;border-radius:11px;outline:2px solid #ffffffd9;outline-offset:-7px;box-shadow:0 4px 12px #1d0a1140}
+.t.dx{right:-12px}.t.sx{left:-12px}
+.dx.g0{--g:9deg}.dx.g1{--g:5deg;top:-7px}.dx.g2{--g:13deg;top:-9px}.dx.g3{--g:-6deg;top:-13px}
+.sx.g0{--g:-9deg}.sx.g1{--g:-5deg;top:-7px}.sx.g2{--g:-13deg;top:-9px}.sx.g3{--g:6deg;top:-13px}
+@media(max-width:620px){.t{font-size:20px;padding:9px 13px 10px;border-radius:9px;outline-width:1.5px;outline-offset:-5px}.t.dx{right:-6px}.t.sx{left:-6px}}
