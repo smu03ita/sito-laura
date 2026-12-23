@@ -1,0 +1,11 @@
+{
+  "name": "fatto-a-mano",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test/prova.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "type": "module"
+}

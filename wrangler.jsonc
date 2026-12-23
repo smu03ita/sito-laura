@@ -1,0 +1,17 @@
+{
+  "name": "fatto-a-mano",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "public" },
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["30 3 * * *"] },
+  "ai": { "binding": "AI" },
+  "vars": {
+    "MODELLO_TESTO": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "MODELLO_VOCE": "@cf/openai/whisper-large-v3-turbo",
+    "META_VERSIONE": "v26.0"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "fatto-a-mano", "database_id": "6dcce412-73a9-4aac-abc7-884b8afe039d" }],
+  "kv_namespaces": [{ "binding": "FOTO", "id": "e88bd2679a5b4ee1b4c4e5ba6f7c8146" }]
+}

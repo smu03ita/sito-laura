@@ -1,0 +1,51 @@
+{
+const $ = i => document.getElementById(i), { P, C } = JSON.parse($('dati').textContent);
+const el = (t, o = {}, ...f) => { const x = Object.assign(document.createElement(t), o); x.append(...f); return x; };
+
+// Il primo contatto impostato è il pulsante grande, gli altri sono collegamenti sotto.
+const MODI = [
+  ['whatsapp', 'WhatsApp', t => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(t)}`],
+  ['telegram', 'Telegram', t => `https://t.me/${C.telegram}?text=${encodeURIComponent(t)}`],
+  ['email', 'email', t => `mailto:${C.email}?subject=${encodeURIComponent('Dal sito')}&body=${encodeURIComponent(t)}`],
+].filter(([k]) => C[k]);
+const contatti = (dove, testo, frase) => {
+  const nodi = MODI.map(([k, n, url], i) => el('a', { href: url(testo), target: k === 'email' ? '' : '_blank', rel: 'noopener', className: i ? '' : 'b', textContent: i ? n[0].toUpperCase() + n.slice(1) : frase || (k === 'email' ? 'Scrivimi una email' : `Scrivimi su ${n}`) }));
+  dove.replaceChildren(...(nodi.length ? [nodi[0], ...(nodi[1] ? [el('div', { className: 'altri' }, 'Oppure: ', ...nodi.slice(1))] : [])] : [el('p', { textContent: 'I contatti arrivano presto.' })]));
+};
+const scelte = (dove, voci, ora, su) => {
+  dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus(); } }); b.setAttribute('aria-pressed', v === ora); return b; }));
+};
+
+let cat = 'Tutti';
+const griglia = () => {
+  scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; griglia(); });
+  $('g').replaceChildren(...P.filter(p => cat === 'Tutti' || p.c === cat).map((p, i) => {
+    const s = el('span', { className: 'i' }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }));
+    if (p.venduto) s.append(el('span', { className: 't', textContent: 'Venduto' }));
+    return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
+  }));
+};
+const apri = p => {
+  $('di').replaceChildren(...p.f.map((f, i) => el('img', { src: f, alt: i ? `${p.n}, foto ${i + 1}` : p.n })));
+  $('dt').textContent = p.n; $('dd').textContent = p.d; $('dn').hidden = !p.amb;
+  $('dp').hidden = p.f.length < 2; $('dp').textContent = `${p.f.length} foto: scorri di lato per vederle tutte.`;
+  contatti($('dw'), p.venduto ? `Ciao! Ho visto sul sito "${p.n}". So che è venduto: puoi farne uno simile?` : `Ciao! Ho visto sul sito "${p.n}" e mi interessa. È disponibile? Quanto costa?`, p.venduto && 'Ne vuoi uno simile?');
+  if (!$('d').open) $('d').showModal();
+  $('di').scrollLeft = 0; history.replaceState(null, '', '#p' + p.id);
+};
+$('x').onclick = () => $('d').close();
+$('d').onclick = e => { if (e.target === $('d')) $('d').close(); };
+$('d').onclose = () => history.replaceState(null, '', location.pathname);
+
+const K = { 'Una borsa': 'una borsa', 'Uno scaldacollo': 'uno scaldacollo', 'Uno scialle': 'uno scialle', 'Un bavaglino': 'un bavaglino', 'Una tovaglietta': 'una tovaglietta', Altro: '' };
+let k = 'Una borsa';
+const commissione = () => {
+  scelte($('k'), Object.keys(K), k, v => { k = v; commissione(); });
+  contatti($('kc'), `Ciao! Vorrei ordinare ${K[k] || 'un lavoro'} su commissione.\n${K[k] ? '' : 'Cosa: \n'}Colori: \nMisure: \nPer quando: `);
+};
+if (P.length) griglia();
+commissione();
+contatti($('ciao'), 'Ciao! Ho visto il tuo sito e vorrei chiederti una cosa.');
+const daLink = () => { const p = P.find(p => '#p' + p.id === location.hash); if (p) apri(p); };
+addEventListener('hashchange', daLink); daLink();
+}
