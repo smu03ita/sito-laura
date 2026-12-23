@@ -34,6 +34,8 @@ Configurazione in `wrangler.jsonc`.
 | `FOTO` | KV (`fatto-a-mano-foto`) | le foto, chiave UUID, tipo nei metadati |
 | `AI` | Workers AI | modelli in `MODELLO_TESTO` e `MODELLO_VOCE` |
 
+`NOME_BOT` è il nome del bot visibile su Telegram: dopo averlo cambiato e pubblicato, riapri `/collega?c=CODICE`.
+
 `META_VERSIONE` è la versione dell'API di Meta: va aggiornata quando Meta ritira quella in uso.
 
 Secret, impostati solo su Cloudflare: `TELEGRAM_TOKEN`, `CODICE`, e per WhatsApp `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_ID`, `WHATSAPP_ACCOUNT_ID`, `WHATSAPP_APP_ID`, `WHATSAPP_APP_SECRET`. Sopravvivono ai deploy.

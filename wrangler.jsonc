@@ -10,7 +10,8 @@
   "vars": {
     "MODELLO_TESTO": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "MODELLO_VOCE": "@cf/openai/whisper-large-v3-turbo",
-    "META_VERSIONE": "v26.0"
+    "META_VERSIONE": "v26.0",
+    "NOME_BOT": "Creazioni Mamy Sito"
   },
   "d1_databases": [{ "binding": "DB", "database_name": "fatto-a-mano", "database_id": "6dcce412-73a9-4aac-abc7-884b8afe039d" }],
   "kv_namespaces": [{ "binding": "FOTO", "id": "e88bd2679a5b4ee1b4c4e5ba6f7c8146" }]

@@ -191,7 +191,7 @@ assert.equal((await pagina(env)).headers.get('location'), 'https://www.creazioni
 // verifica di Meta e pulizia
 assert.equal(await (await app.fetch(new Request(B + '/whatsapp?hub.mode=subscribe&hub.verify_token=' + VER + '&hub.challenge=42'), env, {})).text(), '42');
 assert.equal((await app.fetch(new Request(B + '/collega?c=NO'), env, {})).status, 404);
-h = await (await app.fetch(new Request(B + '/collega?c=ABCDEFGH'), env, {})).text(); assert.match(h, /t\.me\/prova_bot\?start=ABCDEFGH/); assert.ok(!h.includes(SEG)); assert.equal(inviati.at(-1).secret_token, SEG);
+env.NOME_BOT = 'Creazioni Prova'; h = await (await app.fetch(new Request(B + '/collega?c=ABCDEFGH'), env, {})).text(); assert.match(h, /t\.me\/prova_bot\?start=ABCDEFGH/); assert.ok(!h.includes(SEG)); assert.equal(inviati.at(-1).secret_token, SEG); assert.equal(inviati.at(-2).name, 'Creazioni Prova'); assert.match(h, /ora si chiama/);
 await app.scheduled({}, env);
 { const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { VERSIONE } = await import('../src/pagina.js');
   const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));

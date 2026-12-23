@@ -15,6 +15,11 @@ export async function collega(env, u) {
     const api = `https://api.telegram.org/bot${env.TELEGRAM_TOKEN.trim()}/`, io = await j(api + 'getMe');
     if (!io.ok) righe.push(p('Telegram non riconosce la chiave. Ricopiala da @BotFather senza spazi e ricarica.'));
     else {
+      // Il nome che si legge in cima alla chat (non il @nomeutente). Telegram limita i cambi: lo chiede solo se è diverso.
+      if (env.NOME_BOT && io.result.first_name !== env.NOME_BOT) {
+        const r = await j(api + 'setMyName', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: env.NOME_BOT }) });
+        righe.push(p(r.ok ? `Il bot ora si chiama “${e(env.NOME_BOT)}”.` : 'Telegram non ha cambiato il nome del bot: ' + e(r.description)));
+      }
       const h = await j(api + 'setWebhook', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ url: u.origin + '/telegram', secret_token: await segreto(env.TELEGRAM_TOKEN), allowed_updates: ['message', 'callback_query'] }) });
       righe.push(h.ok ? p(`Telegram è collegato. Ora premi qui e poi “Avvia”:`) + p(`<a class="b" href="https://t.me/${e(io.result.username)}?start=${e(env.CODICE)}">Apri il bot</a>`) : p('Telegram non accetta il collegamento: ' + e(h.description)));
