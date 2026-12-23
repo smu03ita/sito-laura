@@ -1,5 +1,5 @@
 {
-const $ = i => document.getElementById(i), { P, C } = JSON.parse($('dati').textContent);
+const $ = i => document.getElementById(i), { P, C, T } = JSON.parse($('dati').textContent);
 const el = (t, o = {}, ...f) => { const x = Object.assign(document.createElement(t), o); x.append(...f); return x; };
 
 // Per ogni persona il primo contatto impostato è il pulsante grande, gli altri sono collegamenti sotto.
@@ -24,7 +24,8 @@ const scelte = (dove, voci, ora, su) => {
   dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus(); } }); b.setAttribute('aria-pressed', v === ora); return b; }));
 };
 
-let cat = 'Tutti';
+let cat = 'Tutti', pag = 1;
+const PER_PAGINA = 20;
 // "Scialli" trova "scialle", "perche" trova "perché": via accenti e vocale finale.
 const piano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const parole = s => piano(s).split(/[^a-z0-9]+/).filter(Boolean);
@@ -33,12 +34,20 @@ const trova = (p, gruppo) => {
   return parole($('q')?.value || '').every(w => { const r = w.length > 3 ? w.replace(/[aeiou]$/, '') : w; return dove.some(d => d.startsWith(r)); });
 };
 const griglia = () => {
-  scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; griglia(); });
+  scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; pag = 1; griglia(); });
   const cerca = gruppo => P.filter(p => (cat === 'Tutti' || p.c === cat) && trova(p, gruppo));
   let visti = cerca(false);
   if (!visti.length) visti = cerca(true); // solo se serve guarda anche il nome del gruppo
-  $('vuoto').replaceChildren(...(visti.length ? [] : ['Non ho trovato niente. Prova con un’altra parola, oppure ', el('a', { href: '#commissione', textContent: 'chiedimelo su commissione' }), '.']));
-  $('g').replaceChildren(...visti.map((p, i) => {
+  $('vuoto').replaceChildren(...(visti.length ? [] : T.commissione ? ['Non ho trovato niente. Prova con un’altra parola, oppure ', el('a', { href: '#commissione', textContent: 'chiedimelo su commissione' }), '.'] : ['Non ho trovato niente. Prova con un’altra parola.']));
+  const tot = Math.ceil(visti.length / PER_PAGINA);
+  pag = Math.min(pag, Math.max(tot, 1));
+  const vai = n => { pag = n; griglia(); $('lavori').scrollIntoView(); $('pag').querySelector('[aria-current]')?.focus({ preventScroll: true }); };
+  const passo = (t, n, nome) => el('button', { textContent: t, disabled: n < 1 || n > tot, onclick: () => vai(n), ariaLabel: nome });
+  $('pag').replaceChildren(...(tot < 2 ? [] : [passo('‹', pag - 1, 'Pagina precedente'), ...Array.from({ length: tot }, (_, i) => i + 1).filter(n => tot < 8 || n === 1 || n === tot || Math.abs(n - pag) < 2).flatMap((n, i, l) => {
+    const b = passo(String(n), n, `Pagina ${n}`); if (n === pag) b.setAttribute('aria-current', 'page');
+    return i && n - l[i - 1] > 1 ? [el('span', { textContent: '…' }), b] : [b];
+  }), passo('›', pag + 1, 'Pagina successiva')]));
+  $('g').replaceChildren(...visti.slice((pag - 1) * PER_PAGINA, pag * PER_PAGINA).map((p, i) => {
     const s = el('span', { className: 'i' }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }));
     if (p.venduto) s.append(el('span', { className: 't', textContent: 'Venduto' }));
     return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
@@ -48,7 +57,7 @@ const apri = p => {
   $('di').replaceChildren(...p.f.map((f, i) => el('img', { src: f, alt: i ? `${p.n}, foto ${i + 1}` : p.n })));
   $('dt').textContent = p.n; $('dd').textContent = p.d; $('dn').hidden = !p.amb;
   $('dp').hidden = p.f.length < 2; $('dp').textContent = `${p.f.length} foto: scorri di lato per vederle tutte.`;
-  contatti($('dw'), p.venduto ? `Ciao! Ho visto sul sito "${p.n}". So che è venduto: puoi farne uno simile?` : `Ciao! Ho visto sul sito "${p.n}" e mi interessa. È disponibile? Quanto costa?`, p.venduto && 'Ne vuoi uno simile?');
+  contatti($('dw'), (p.venduto ? T.venduto : T.lavoro).replaceAll('{lavoro}', () => p.n), p.venduto && 'Ne vuoi uno simile?');
   if (!$('d').open) $('d').showModal();
   $('di').scrollLeft = 0; history.replaceState(null, '', '#p' + p.id);
 };
@@ -56,11 +65,12 @@ $('x').onclick = () => $('d').close();
 $('d').onclick = e => { if (e.target === $('d')) $('d').close(); };
 $('d').onclose = () => history.replaceState(null, '', location.pathname);
 
-const K = { 'Una borsa': 'una borsa', 'Uno scaldacollo': 'uno scaldacollo', 'Uno scialle': 'uno scialle', 'Una coperta': 'una coperta', 'Una ghirlanda': 'una ghirlanda', 'Un cuscino': 'un cuscino', 'Un bavaglino': 'un bavaglino', 'Una tovaglietta': 'una tovaglietta', Altro: '' };
-let k = 'Una borsa';
+const VOCI = [...T.voci, 'Altro'];
+let k = VOCI[0];
 const commissione = () => {
-  scelte($('k'), Object.keys(K), k, v => { k = v; commissione(); });
-  contatti($('kc'), `Ciao! Vorrei ordinare ${K[k] || 'un lavoro'} su commissione.\n${K[k] ? '' : 'Cosa: \n'}Colori: \nMisure: \nPer quando: `);
+  scelte($('k'), VOCI, k, v => { k = v; commissione(); });
+  const altro = k === 'Altro';
+  contatti($('kc'), `Ciao! Vorrei ordinare ${altro ? 'un lavoro' : k[0].toLowerCase() + k.slice(1)} su commissione.\n${[...(altro ? ['Cosa'] : []), ...T.dati].map(d => d + ': ').join('\n')}`);
 };
 // Foto in alto: calcola le misure perché le tre stiano insieme intere, qualunque forma abbiano.
 const alto = document.querySelector('.pics:not(.una):not(.vuoto)');
@@ -78,9 +88,9 @@ if (alto) {
   foto.forEach(f => { f.onload = misura; });
   new ResizeObserver(misura).observe(alto);
 }
-if (P.length) { griglia(); $('q').oninput = () => { if ($('q').value) cat = 'Tutti'; griglia(); }; }
-commissione();
-contatti($('ciao'), 'Ciao! Ho visto il tuo sito e vorrei chiederti una cosa.');
+if (P.length) { griglia(); $('q').oninput = () => { if ($('q').value) cat = 'Tutti'; pag = 1; griglia(); }; }
+if ($('k')) commissione();
+if ($('ciao')) contatti($('ciao'), T.ciao);
 const daLink = () => { const p = P.find(p => '#p' + p.id === location.hash); if (p) apri(p); };
 addEventListener('hashchange', daLink); daLink();
 }

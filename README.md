@@ -39,24 +39,38 @@ Chi **aggiorna** il sito e chi **si vede** sul sito sono due cose separate: Samu
 
 Se la foto è creata o ambientata con l'AI, scrivi "foto ambientata": sulla scheda compare una nota per il cliente. I prezzi vengono tolti dal testo.
 
-### Cosa si può scrivere
+### Chiedere le cose a parole
+Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempre cosa cambia e aspetta la conferma.
+
+| Esempio | Cosa fa |
+|---|---|
+| "ho venduto la coperta col tigrotto" | la segna venduta |
+| "chiama la pochette Pochette da sera", "i dischetti sono di cotone" | cambia nome o descrizione |
+| "togli la copertina cupcake" | la toglie dal sito |
+| "nel chi sono scrivi che ho iniziato a…" | cambia un testo del sito |
+| "aggiungi un cappellino alle commissioni" | cambia le voci delle prenotazioni |
+| "nascondi la sezione come ordinare" | nasconde una sezione, "mostra…" la rimette |
+| foto con scritto "nuova foto per le calze" | cambia la foto di un lavoro |
+| foto con scritto "foto per il chi sono" | cambia la foto di Laura |
+| "metti in primo piano le ghirlande" | sceglie le foto in alto (cambia subito) |
+
+### Comandi rapidi
 
 | Messaggio | Cosa fa |
 |---|---|
-| `i miei prodotti` | elenco: segna venduto, modifica, togli |
+| `i miei prodotti` | elenco: venduto, modifica, togli |
+| `testi del sito` | tutte le sezioni, con i pulsanti per cambiare ogni testo |
 | `primo piano` | mostra e cambia le tre foto in alto |
-| `metti in primo piano le ghirlande` | le mette come foto grande; anche tre insieme, separate da virgole |
-| `annulla` | butta il lavoro che stai preparando |
 | `contatti` | mostra i contatti e chi si vede |
 | `whatsapp di Laura 333 1234567` | salva o cambia un contatto (anche `telegram di…`, `email di…`) |
-| `togli email di Laura` | toglie un contatto |
 | `usa Laura` / `usa tutti` | sceglie chi si vede sul sito |
-| `cambia nome Le creazioni di Laura` | cambia il nome del sito |
-| `cambia chi sono Ho iniziato a…` | cambia il testo "Chi sono" |
+| `annulla` | lascia stare quello che stavi facendo |
 | `invita` | codice per far entrare un'altra persona o un altro telefono: vale 24 ore, una volta |
 | `persone` | chi può usare il bot, e per toglierlo |
 | `sito pronto` / `sito in prova` | toglie o rimette la scritta "in prova" e il blocco ai motori di ricerca |
-| `aiuto` | elenco dei comandi |
+| `aiuto` | gli esempi |
+
+Dal bot non si possono creare sezioni nuove o cambiare colori, categorie e disposizione: serve modificare il codice.
 
 Chi entra con `invita` può fare tutto, compreso cambiare i contatti. Agli sconosciuti il bot non risponde.
 

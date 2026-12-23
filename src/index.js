@@ -1,7 +1,8 @@
-import { prepara, tutti, impostazioni, rubrica, leggiPrimi, primoPiano, scrivi, fai } from './dati.js';
+import { prepara, tutti, impostazioni, rubrica, leggiPrimi, primoPiano, leggi, scrivi, fai } from './dati.js';
 import { gestisci } from './bot.js';
 import { telegram, whatsapp, uguali, segreto } from './canali.js';
 import { collega } from './collega.js';
+import { testi, nascoste } from './testi.js';
 import { pagina } from './pagina.js';
 
 const ok = () => new Response('ok');
@@ -34,12 +35,12 @@ export default {
       if (via === '/robots.txt') return new Response('User-agent: *\nAllow: /\n');
       if (via !== '/') return Response.redirect(u.origin + '/', 302);
       await prepara(env);
-      const [i, r, primi, p] = await Promise.all([impostazioni(env), rubrica(env), leggiPrimi(env), tutti(env, `SELECT id,titolo,testo,categoria,foto,amb,stato FROM prodotti WHERE stato!='tolto' ORDER BY id DESC LIMIT 300`)]);
+      const [i, r, primi, T, chiuse, ritratto, p] = await Promise.all([impostazioni(env), rubrica(env), leggiPrimi(env), testi(env), nascoste(env), leggi(env, 'ritratto'), tutti(env, `SELECT id,titolo,testo,categoria,foto,amb,stato FROM prodotti WHERE stato!='tolto' ORDER BY id DESC LIMIT 300`)]);
       // Il primo dominio vero che funziona diventa l'indirizzo ufficiale; quello gratuito ci rimanda.
       const gratis = /(\.workers\.dev|^localhost|^127\.0\.0\.1)$/.test(u.hostname);
       if (!gratis && !i.dominio) await scrivi(env, 'dominio', u.hostname);
       if (gratis && i.dominio) return Response.redirect(`https://${i.dominio}/`, 302);
-      return new Response(pagina(i, p, u.origin, r.filter(c => c.on), primoPiano(p, primi).map(x => x.id)), { headers: {
+      return new Response(pagina(i, p, u.origin, r.filter(c => c.on), primoPiano(p, primi).map(x => x.id), T, chiuse, ritratto), { headers: {
         'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin',
         'content-security-policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" } });
     } catch (e) {

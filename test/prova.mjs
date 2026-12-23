@@ -139,6 +139,24 @@ assert.ok(inviati[0].interactive.action.buttons.every(b => b.reply.title.length 
 await wa(env, { type: 'text', text: { body: 'ha la fodera in cotone' } }); assert.match(ult(), /cotone/);
 await wa(env, { type: 'interactive', interactive: { button_reply: { id: tasti()[0] } } }); assert.match(ult(), /è sul sito/);
 
+// --- frasi libere
+let risposta; env = mondo(async (m, i) => ({ response: i.messages[0].content.startsWith('Sei l') ? JSON.stringify(risposta) : '{"titolo":"Pochette da sera","testo":"Pochette nera con paillettes.","categoria":"Borse","domanda":""}' }));
+const dati = async () => JSON.parse((await (await pagina(env)).text()).match(/id="dati">(.*?)<\/script>/)[1]);
+await tg(env, { text: 'ABCDEFGH' });
+risposta = { azione: 'venduto', ids: [5] }; await tg(env, { text: 'ho venduto la pochette' }); assert.match(ult(), /segno come venduto/); assert.ok(!(await dati()).P.find(p => p.id === 5).venduto, 'prima chiede'); await tasto(env, tasti()[0]); assert.ok((await dati()).P.find(p => p.id === 5).venduto);
+risposta = { azione: 'modifica_lavoro', ids: [5] }; await tg(env, { text: 'cambia il nome della pochette in pochette da sera' }); assert.match(ult(), /Pochette da sera/); await tasto(env, tasti()[0]); assert.equal((await dati()).P.find(p => p.id === 5).n, 'Pochette da sera'); assert.equal((await dati()).P.length, 8);
+risposta = { azione: 'togli', ids: [1, 7, 999] }; await tg(env, { text: 'togli lo scaldacollo' }); assert.match(ult(), /Di quale/); assert.equal(tasti().length, 2); await tasto(env, tasti()[0]); assert.match(ult(), /tolgo dal sito/); await tasto(env, 'niente'); assert.equal((await dati()).P.length, 8);
+risposta = { azione: 'testo_sito', voce: 'chi', valore: 'Cucio da <b>sempre</b>.' }; await tg(env, { text: 'nel chi sono metti che cucio da sempre' }); assert.match(ult(), /Diventa:\nCucio/); await tg(env, { text: 'sì' }); h = await (await pagina(env)).text(); assert.ok(h.includes('Cucio da &#60;b') && h.includes('Laura Fusta'));
+risposta = { azione: 'testo_sito', voce: 'com_testo', valore: '' }; await tg(env, { text: 'cambia le prenotazioni' }); assert.match(ult(), /Cosa vuoi cambiare/); await tasto(env, 'txt:com_voci'); await tg(env, { text: 'Una borsa, Un cappello' }); assert.match(ult(), /Un cappello/); await tasto(env, 'set:si'); assert.deepEqual((await dati()).T.voci, ['Una borsa', 'Un cappello']);
+await tasto(env, 'txt:titolo'); await tg(env, { text: 'annulla' }); await tasto(env, 'std:com_voci'); await tasto(env, 'set:si'); assert.equal((await dati()).T.voci.length, 8);
+await tasto(env, 'txt:msg_lavoro'); await tg(env, { text: 'Ciao, è disponibile?' }); assert.match(ult(), /\{lavoro\}/); await tasto(env, 'set:no');
+risposta = { azione: 'nascondi', voce: 'ordinare' }; await tg(env, { text: 'nascondi come ordinare' }); await tasto(env, 'set:si'); assert.ok(!(await (await pagina(env)).text()).includes('id="ordinare"'));
+await tg(env, { ...foto, caption: 'foto per il chi sono' }); assert.match(ult(), /Chi sono/); await tasto(env, 'set:si'); assert.match(await (await pagina(env)).text(), /<img src="\/foto\/[\w-]+" alt="Laura Fusta">/);
+risposta = { azione: 'foto_lavoro', ids: [8] }; await tg(env, { ...foto, caption: 'nuova foto per la borsa a treccia' }); assert.match(ult(), /prende il posto/); await tasto(env, tasti()[0]); assert.match((await dati()).P.find(p => p.id === 8).f[0], /^\/foto\//);
+risposta = { azione: 'altro' }; await tg(env, { text: 'quanto costa il sito e chi lo paga?' }); assert.match(ult(), /Non ho capito/);
+risposta = { azione: 'nuovo_lavoro' }; await tg(env, { text: 'borsa rossa in lana con manici di legno' }); assert.match(ult(), /mandami una foto/); await tg(env, foto); await tasto(env, tasti()[0]); assert.equal((await dati()).P.length, 9);
+assert.equal(cambio('cambia il nome della coperta in Coperta blu'), null); assert.equal(cambio('cambia il nome del sito in Mamy').v, 'Mamy');
+
 // AI che si rompe: si va avanti lo stesso
 env = mondo(async () => { throw new Error('quota'); });
 await tg(env, { text: 'ABCDEFGH' }); await tg(env, { ...foto, caption: 'borsa rossa' }); assert.match(ult(), /Borsa rossa/);

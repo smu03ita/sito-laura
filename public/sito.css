@@ -87,3 +87,7 @@ dialog::backdrop{background:#1d0a11b8}
 @media(max-width:620px){#q{flex:1 1 100%}}
 .chi+.chi{margin-top:12px}
 .pics.una{height:auto}.pics.una img{height:auto;max-height:560px;object-fit:contain}
+.pag{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:18px}.pag:empty{display:none}
+.pag button{min-width:46px;min-height:46px;border-radius:23px;border:2px solid var(--rose);background:none;color:var(--ink);font:700 17px Figtree,sans-serif;cursor:pointer}
+.pag [aria-current]{background:var(--rose);color:#fff}.pag :disabled{opacity:.35;cursor:default}
+#chi h3{font-size:26px;margin-top:10px}#chi img{max-height:620px;object-fit:cover;object-position:50% 25%}#chi>div:only-child{grid-column:1/-1}
