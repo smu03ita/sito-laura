@@ -20,6 +20,7 @@ Un solo Cloudflare Worker in JavaScript (moduli ES), senza framework, senza buil
 | `src/colori.js` | i tre colori modificabili, i nomi e i controlli di leggibilità; genera `/colori.css` |
 | `src/dati.js` | tabelle, impostazioni, contatti, categorie, lavori di esempio |
 | `src/conta.js` | statistiche anonime: riceve `/conta` dal sito e scrive il riepilogo per il bot |
+| `src/gestione.js` | pagina di gestione `/gestione`: accessi (link, password, Google), API per i lavori |
 | `src/collega.js` | collega i bot aprendo `/collega?c=CODICE` |
 | `src/pagina.js` | HTML del sito, scritto dal server |
 | `public/` | CSS, JavaScript del sito, caratteri, foto di esempio (`foto-prova/`) e foto dei cataloghi PDF (`catalogo/`) |
@@ -55,6 +56,7 @@ Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
 | `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `sezioni` (quelle aggiunte: `[{id, titolo, testo, foto, dopo}]`), `colori`, `categorie` (`[{n, da}]`: `da` è il nome di partenza, serve alle parole chiave), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `venduti` (quanti per pagina, da 0 a 5; ordine in `ordina` di `sito.js`), `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
 | `persone` | chi può usare il bot. `chat` è `tg:<id>` oppure `wa:<numero>` |
 | `visti` | messaggi già gestiti, contro i doppioni |
+| `accessi`, `sessioni`, `links`, `tentativi` | pagina di gestione: chi può entrare, dispositivi collegati, link ancora da usare, freno ai tentativi. Solo impronte SHA-256 |
 | `conteggi` | statistiche: totali per `giorno` e `cosa` (`visita`, `tempo` in secondi, `apre:<id>`, `scrive:<id>`…). Mai dati di chi visita |
 
 `contatti` è un JSON: `[{nome, whatsapp, telegram, email, on}]`. Solo quelli con `on` arrivano alla pagina.
@@ -86,6 +88,13 @@ I pulsanti hanno id come `pub:12` o `usa:1`, gestiti in `bottone`.
 - Limiti di WhatsApp: massimo 3 pulsanti da 20 caratteri; oltre, un elenco di massimo 10 righe da 24 caratteri. `canali.js` sceglie e taglia da solo.
 - WhatsApp permette risposte libere solo entro 24 ore dall'ultimo messaggio della persona. Oggi il bot risponde e basta; un avviso spontaneo richiede un modello approvato e si paga.
 
+## Pagina di gestione
+- `public/gestione.js` e `gestione.css` sono il lato browser; `src/gestione.js` il server. Le API sono `POST /gestione/api/<azione>`, accettate solo con `Origin` uguale al sito e cookie di sessione `__Host-gestione`.
+- Non c'è registrazione: un accesso nasce solo da `link per …` nel bot. Il link ha il codice dopo `#`, vale 7 giorni e una volta sola.
+- La password non arriva mai al server: il browser manda PBKDF2 (600.000 giri), il server ne salva l'impronta con un sale. Così non si supera la CPU del piano gratuito. Non cambiare giri o sale: nessuno riuscirebbe più a entrare.
+- Google si attiva con i secret `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (indirizzo di ritorno: `https://<dominio>/gestione/google/ritorno`). Entra solo un account già collegato da "Il mio accesso": non basta l'email uguale.
+- Le foto si rimpiccioliscono nel browser (1600 px, JPEG) e si caricano solo quando si preme Pubblica.
+
 ## Modificare e pubblicare
 Serve Node.js 22 o più recente.
 
@@ -99,7 +108,7 @@ git push origin main          # Cloudflare pubblica da solo in circa un minuto
 Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 
 - Per ogni comportamento nuovo del bot aggiungi un caso in `test/prova.mjs`, compresi i modi spontanei di scriverlo ("Sì cambia…", "il mio numero è…").
-- Dopo ogni modifica a `public/sito.css` o `public/sito.js` aggiorna `VERSIONE` in `src/pagina.js` (il test dice il valore): senza, i telefoni possono usare la grafica vecchia con la pagina nuova.
+- Dopo ogni modifica a `sito.css`, `sito.js`, `gestione.css` o `gestione.js` in `public/` aggiorna `VERSIONE` in `src/pagina.js` (il test dice il valore): senza, i telefoni possono usare la grafica vecchia con la pagina nuova.
 - Per vedere il sito in locale: `npx wrangler dev`. Il binding `AI` richiede l'accesso a Cloudflare; senza, usa una copia temporanea della configurazione senza la riga `"ai"`.
 - Il nome in `wrangler.jsonc` deve restare `sito-laura`, come il progetto su Cloudflare.
 - Log: Cloudflare > sito-laura > Observability.
@@ -119,6 +128,8 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 
 ## Aspetto del sito
 La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versione scura) è quella scelta da Samuele. Sul telefono le voci del menu stanno in un riquadro sempre in vista in alto, e scorrendo resta un tasto Menu fisso; i due pulsanti in alto sono affiancati e dello stesso colore. La scheda di un lavoro sul telefono deve stare in una schermata, con il pulsante per scrivere sempre in vista. I venduti hanno un timbro rosso che esce dall'angolo, a destra e a sinistra a turno, con inclinazioni diverse. Il 23 dicembre 2026 è stata scartata anche una versione con pizzo e cuciture tratteggiate. Prima ancora è stata provata una versione più spigolosa, con il nome gigante (commit 954436f), e **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
+
+Il logo in alto è testo vero (`logo` in `pagina.js`, `.logo` nel CSS): una parola per riga, lettere mosse. Segue il nome scelto dal bot; il colore della seconda parola lo decide `colori.js` perché si legga.
 
 `public/anteprima.jpg` è l'immagine che compare quando si manda il link (1200×630, il nome sta nel quadrato centrale), `public/icona-app.png` l'icona se si salva il sito sul telefono. Il nome è disegnato dentro: se cambia, l'anteprima torna da sola alla prima foto in alto finché non se ne fa una nuova. Se si cambia il file, aumentare `?v=` in `pagina.js`.
 

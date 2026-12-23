@@ -4,7 +4,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Figtree,system-ui,sans-serif}
 .w{max-width:680px;margin:auto;padding-inline:16px}
-header{background:var(--field);color:var(--su-field)}header .w{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}header b{font:400 22px Caprasimo,serif}
+header{background:var(--field);color:var(--su-field)}header .w{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 header button{min-height:44px;padding:6px 4px;border:0;background:none;color:inherit;font:600 16px Figtree,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 main{padding-block:24px 110px}
 h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}h1{font-size:32px}h2{font-size:23px;margin:32px 0 10px}p{margin:10px 0 18px}small,.piccolo{font-size:15px;color:var(--soft)}a{color:var(--link)}
@@ -31,3 +31,5 @@ figcaption{display:flex;justify-content:space-between;align-items:center;font-si
 #avviso:not(:empty){margin-inline:auto;width:fit-content;max-width:min(640px,calc(100% - 32px));gap:4px 18px;align-items:center;padding:12px 20px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 26px #1d0a1155;pointer-events:auto}#avviso .l{color:inherit}
 dialog{width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:20px;background:var(--bg);color:var(--ink)}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#1d0a11b8}
 dialog img{flex:0 1 auto;min-height:120px;width:100%;max-height:50dvh;object-fit:contain;background:var(--panel)}dialog>div{padding:12px 20px 16px;overflow-y:auto;flex:none;max-height:60dvh}dialog h2{margin:6px 0 0;font-size:26px}dialog p{margin:6px 0}dialog .grande{margin-top:12px}dialog .l{display:block;margin:6px auto 0}
+.logo{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding-block:9px 7px;font:400 18px/1 Caprasimo,serif}.logo span{display:flex}.logo span:last-child:not(:first-child){font-size:1.62em;color:var(--logo)}
+.logo i{font-style:normal;transform:translateY(.04em) rotate(-7deg)}.logo i:nth-child(2n){transform:translateY(-.04em) rotate(5deg)}.logo i:nth-child(4n+3){transform:translateY(.04em) rotate(-4deg)}.logo i:nth-child(4n){transform:translateY(-.05em) rotate(7deg)}

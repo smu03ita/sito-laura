@@ -5,7 +5,7 @@ import { componi, haPrezzo, togliPrezzo } from './ai.js';
 import { testi } from './testi.js';
 import { completi } from './colori.js';
 import { uguali } from './canali.js';
-import { VERSIONE } from './pagina.js';
+import { VERSIONE, logo } from './pagina.js';
 
 export const FOTO_MAX = 8, PESO_MAX = 2.5e6; // come nel bot
 const GIORNO = 864e5, DURATA = 180 * GIORNO, LINK = 7 * GIORNO;
@@ -195,8 +195,8 @@ async function guscio(env, u) {
   const [T, t] = [await testi(env), completi(await colori(env))];
   return new Response(`<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Gestione – ${e(T.nome)}</title><link rel="icon" href="/icona.svg"><link rel="stylesheet" href="/colori.css?v=2&amp;t=${t.testata}&amp;p=${t.pulsanti}&amp;s=${t.pagina}"><link rel="stylesheet" href="/gestione.css?v=${VERSIONE}"></head>
-<body data-google="${conGoogle(env) ? 1 : ''}"><header><div class="w"><b>${e(T.nome)}</b><button id="mio" hidden>Il mio accesso</button></div></header><main class="w" id="qui"><p>Un momento…</p></main><div id="avviso" role="status"></div>
+<title>Gestione – ${e(T.nome)}</title><link rel="icon" href="/icona.svg"><link rel="stylesheet" href="/colori.css?v=3&amp;t=${t.testata}&amp;p=${t.pulsanti}&amp;s=${t.pagina}"><link rel="stylesheet" href="/gestione.css?v=${VERSIONE}"></head>
+<body data-google="${conGoogle(env) ? 1 : ''}"><header><div class="w">${logo(T.nome)}<button id="mio" hidden>Il mio accesso</button></div></header><main class="w" id="qui"><p>Un momento…</p></main><div id="avviso" role="status"></div>
 <noscript><p class="w">Per usare questa pagina serve JavaScript.</p></noscript><script src="/gestione.js?v=${VERSIONE}"></script></body></html>`, { headers: {
     'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin',
     'content-security-policy': "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" } });

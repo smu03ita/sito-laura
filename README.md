@@ -74,6 +74,7 @@ Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempr
 | `usa Laura` / `usa tutti` | sceglie chi si vede sul sito |
 | `annulla` | lascia stare quello che stavi facendo |
 | `invita` | link Telegram da inoltrare, e codice, per far entrare un'altra persona o un altro telefono: vale 24 ore, una volta |
+| `pagina di gestione` / `link per Laura` | chi può entrare in `/gestione`, link personale per entrare, e blocco |
 | `persone` | chi può usare il bot, e per toglierlo |
 | `sito pronto` / `sito in prova` | toglie o rimette la scritta "in prova" e il blocco ai motori di ricerca |
 | `aiuto` | gli esempi |
