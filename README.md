@@ -67,11 +67,12 @@ Si può scrivere o mandare un vocale, senza formule precise. Il bot mostra sempr
 | `colori` | testata, pulsanti e sfondo |
 | `categorie` | aggiunge, rinomina, elimina |
 | `primo piano` | mostra e cambia le tre foto in alto |
+| `statistiche` | visite, tempo medio, lavori più aperti, chi ha premuto per scrivere. Solo totali anonimi |
 | `contatti` | mostra i contatti e chi si vede |
 | `whatsapp di Laura 333 1234567` | salva o cambia un contatto (anche `telegram di…`, `email di…`) |
 | `usa Laura` / `usa tutti` | sceglie chi si vede sul sito |
 | `annulla` | lascia stare quello che stavi facendo |
-| `invita` | codice per far entrare un'altra persona o un altro telefono: vale 24 ore, una volta |
+| `invita` | link Telegram da inoltrare, e codice, per far entrare un'altra persona o un altro telefono: vale 24 ore, una volta |
 | `persone` | chi può usare il bot, e per toglierlo |
 | `sito pronto` / `sito in prova` | toglie o rimette la scritta "in prova" e il blocco ai motori di ricerca |
 | `aiuto` | gli esempi |

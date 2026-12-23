@@ -34,6 +34,10 @@ export const telegram = {
     if (m.voice || m.audio) return [{ ...c, tipo: 'voce', testo, media: (m.voice || m.audio).file_id, peso: (m.voice || m.audio).file_size }];
     return [{ ...c, tipo: m.text ? 'testo' : 'altro', testo }];
   },
+  // link che apre il bot e manda da solo il codice; vuoto se Telegram non risponde
+  invito: async (env, c) => {
+    try { const n = (await (await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/getMe`)).json()).result?.username; return n ? `https://t.me/${n}?start=${c}` : ''; } catch { return ''; }
+  },
   tocco: (env, m) => posta(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/answerCallbackQuery`, { callback_query_id: m.tocco }),
   async scarica(env, id) {
     const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/getFile?file_id=${encodeURIComponent(id)}`);

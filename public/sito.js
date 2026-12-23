@@ -24,6 +24,28 @@ const scelte = (dove, voci, ora, su) => {
   dove.replaceChildren(...voci.map(v => { const b = el('button', { textContent: v, onclick: () => { su(v); [...dove.children].find(x => x.textContent === v)?.focus(); } }); b.setAttribute('aria-pressed', v === ora); return b; }));
 };
 
+// Statistiche anonime: solo totali, senza cookie. Se non funzionano, il sito va avanti lo stesso.
+const conta = (...v) => { try { navigator.sendBeacon('/conta', JSON.stringify(v)); } catch {} };
+{
+  let da = ''; try { da = document.referrer ? new URL(document.referrer).hostname : ''; } catch {}
+  const fonte = !da || da === location.hostname ? 'diretto' : ['google', 'facebook', 'instagram', 'whatsapp'].find(x => da.includes(x)) || 'altro';
+  conta('visita', innerWidth < 700 ? 'telefono' : 'computer', 'da:' + fonte);
+  let inizio = document.hidden ? 0 : Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { inizio = Date.now(); return; }
+    const s = Math.min(600, Math.round((Date.now() - inizio) / 1000));
+    if (inizio && s) conta(s);
+    inizio = 0;
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest?.('a[href]'); if (!a) return;
+    const h = a.getAttribute('href');
+    if (h.startsWith('#')) return void conta('va:' + h.slice(1));
+    const dove = a.closest('#dw') ? aperto : a.closest('#kc') ? 'commissione' : a.closest('#ciao') ? 'chi' : '';
+    if (dove) conta('scrive:' + dove);
+  });
+}
+
 let cat = 'Tutti', pag = 1;
 const PER_PAGINA = 20;
 // "Scialli" trova "scialle", "perche" trova "perché": via accenti e vocale finale.
@@ -53,7 +75,9 @@ const griglia = () => {
     return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
   }));
 };
+let aperto = 0;
 const apri = p => {
+  aperto = p.id; conta('apre:' + p.id);
   $('di').replaceChildren(...p.f.map((f, i) => el('img', { src: f, alt: i ? `${p.n}, foto ${i + 1}` : p.n })));
   $('dt').textContent = p.n; $('dd').textContent = p.d; $('dn').hidden = !p.amb;
   $('dp').hidden = p.f.length < 2; $('dp').textContent = `${p.f.length} foto: scorri di lato per vederle tutte.`;

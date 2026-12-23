@@ -103,6 +103,8 @@ dialog::backdrop{background:#1d0a11b8}
 #voci a:nth-child(1){border-top-left-radius:16px}#voci a:nth-child(2){border-top-right-radius:16px}#voci a:last-child{border-bottom-right-radius:16px}
 #voci a:nth-child(odd):nth-last-child(2),#voci a:nth-child(odd):last-child{border-bottom-left-radius:16px}#voci a:nth-child(odd):last-child{grid-column:1/-1}
 #voci a:active{background:var(--su-field);color:var(--field)}
+.top .bs{flex-wrap:nowrap;gap:8px}.top .b{flex:1 1 auto;padding:10px 12px;font-size:16px;line-height:1.2;text-align:center}
+.top .b.o,.top .b.o:hover{background:var(--rose);color:#fff;box-shadow:none}
 #fisso:not([hidden]){display:block;position:fixed;z-index:20;top:calc(10px + env(safe-area-inset-top));right:16px;left:16px;pointer-events:none}
 #m{display:block;margin-left:auto;min-width:92px;min-height:46px;padding:8px 20px;border:0;border-radius:23px;background:var(--ink);color:var(--bg);font:700 16px 'Figtree',sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 4px 16px #1d0a1155}
 #elenco{display:none}#elenco.su{display:block;border:2px solid color-mix(in srgb,var(--ink) 30%,var(--bg));margin-top:8px;padding:6px 20px;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px #1d0a1155;pointer-events:auto}

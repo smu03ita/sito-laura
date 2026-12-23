@@ -4,6 +4,7 @@ import { telegram, whatsapp, uguali, segreto } from './canali.js';
 import { collega } from './collega.js';
 import { completi, css } from './colori.js';
 import { testi, nascoste, extra } from './testi.js';
+import { conta, pulisciConteggi } from './conta.js';
 import { pagina } from './pagina.js';
 
 const ok = () => new Response('ok');
@@ -32,6 +33,7 @@ export default {
         ctx.waitUntil(Promise.all(l.map(m => gestisci(env, m, u.origin))));
         return ok();
       }
+      if (via === '/conta' && req.method === 'POST') { await prepara(env); return await conta(req, env, u); }
       if (via === '/collega') return await collega(env, u);
       if (via === '/colori.css') { const q = u.searchParams; return new Response(css(q.get('t'), q.get('p'), q.get('s')), { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } }); }
       if (via === '/robots.txt') return new Response('User-agent: *\nAllow: /\n');
@@ -57,6 +59,7 @@ export default {
     await prepara(env);
     const ieri = Date.now() - 2 * 864e5;
     await fai(env, `DELETE FROM visti WHERE quando<?`, ieri);
+    await pulisciConteggi(env);
     const v = await tutti(env, `SELECT f.n,f.chiave FROM bozza_foto f JOIN bozze b ON b.id=f.bozza WHERE b.stato='annullata' AND b.agg<? LIMIT 20`, ieri);
     for (const f of v) { await env.FOTO.delete(f.chiave.slice(6)); await fai(env, `DELETE FROM bozza_foto WHERE n=?`, f.n); }
   },

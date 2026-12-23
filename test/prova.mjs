@@ -122,6 +122,7 @@ await tasto(env, 'vend:8'); assert.ok(!(await alto()).includes('Borsa nera a tre
 await tasto(env, 'auto'); assert.deepEqual(await alto(), auto);
 
 // la zia entra da WhatsApp con un invito
+await tg(env, { text: 'invita Laura' }); assert.ok(inviati.some(x => /t\.me\/prova_bot\?start=[A-Z2-9]{8}/.test(x.text || '')), 'link di invito'); assert.match(ult(), /codice è/);
 await tg(env, { text: 'invita' }); const inv = ult().match(/[A-Z2-9]{8}/)[0];
 inviati = []; await wa(env, { type: 'text', text: { body: 'ciao' } }); assert.equal(inviati.length, 0);
 await wa(env, { type: 'text', text: { body: inv } }); assert.match(inviati[0].text.body, /Ciao Zia/); assert.equal(inviati[0].to, '393330000001');
@@ -195,4 +196,14 @@ await app.scheduled({}, env);
 { const { createHash } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { VERSIONE } = await import('../src/pagina.js');
   const h = createHash('sha256'); for (const f of ['sito.css', 'sito.js']) h.update(readFileSync(new URL('../public/' + f, import.meta.url)));
   const v = h.digest('hex').slice(0, 8); assert.equal(VERSIONE, v, `sito.css o sito.js sono cambiati: in src/pagina.js metti VERSIONE = '${v}'`); }
+{ // statistiche
+  const env = mondo(), c = (b, o = B) => app.fetch(new Request(B + '/conta', { method: 'POST', body: JSON.stringify(b), headers: { origin: o } }), env, {});
+  await tg(env, { text: '/start ABCDEFGH' }); await tg(env, { text: 'statistiche' }); assert.match(ult(), /ancora visite/);
+  for (let i = 0; i < 2; i++) assert.equal((await c(['visita', 'telefono', 'da:whatsapp'])).status, 204);
+  await c([130]); await c(['apre:1']); await c(['scrive:1']); await c(['scrive:commissione']); await c(['va:chi']);
+  assert.equal((await c(['visita'], 'https://altro.it')).status, 403); await c(['apre:1;DROP', '<b>', 99999, null]); assert.equal((await c({})).status, 400);
+  assert.equal(env.db.prepare(`SELECT COUNT(*) n FROM conteggi`).get().n, 8);
+  for (const t of ['Statistiche', 'quante visite ha fatto il sito?', 'fammi vedere le statistiche', 'quante persone sono entrate']) { inviati = []; await tg(env, { text: t }); assert.match(ult(), /Ultimi 7 giorni: 2[\s\S]*1 min e 5 s[\s\S]*100%[\s\S]*WhatsApp 2[\s\S]*Scaldacollo nero: 1[\s\S]*scrivere: 2/, t); }
+  await tasto(env, 'visite'); assert.match(ult(), /Visite/);
+  await app.scheduled({}, env); }
 console.log('Tutto bene.');

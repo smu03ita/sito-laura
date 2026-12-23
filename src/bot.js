@@ -3,7 +3,8 @@ import { categorie, salvaCategorie, MAX_CATEGORIE, colori, uno, tutti, fai, impo
 import { registro, extra, salvaExtra, MAX_SEZIONI, testi, pulisci, salvaTesto, nascoste } from './testi.js';
 import { componi, correggi, capisci, trascrivi, semplice, haPrezzo, indovina } from './ai.js';
 import { PARTI, NOMI, completi, adatta, daTesto } from './colori.js';
-import { canale, uguali } from './canali.js';
+import { statistiche } from './conta.js';
+import { canale, telegram, uguali } from './canali.js';
 
 const ATTESA = 4000;              // quanto aspettare altre foto o parole prima di rispondere
 const NUOVA_DOPO = 15 * 60e3;     // una foto dopo 15 minuti apre un lavoro nuovo
@@ -60,7 +61,7 @@ async function entra({ env, m, di }) {
 
 const menu = di => di('Per mettere un lavoro sul sito mandami le foto e dimmi cos’è, scrivendo o con un vocale.\n\nPer il resto premi qui sotto.', {
   bottoni: [{ id: 'lista:0', t: 'I miei prodotti' }, { id: 'sezioni', t: 'Testi e sezioni' }, { id: 'altro', t: 'Altro' }] });
-const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
+const altro = di => di('Cosa vuoi fare?', { bottoni: [{ id: 'primi', t: '★ Primo piano' }, { id: 'colori', t: 'Colori' }, { id: 'categorie', t: 'Categorie' }, { id: 'contatti', t: 'Contatti' }, { id: 'visite', t: 'Statistiche' }, { id: 'aiuto', t: 'Aiuto' }], elenco: 'Scegli' });
 
 const AIUTO = `Puoi chiedermi le cose a parole tue, scrivendo o con un vocale. Per esempio:
 
@@ -83,7 +84,7 @@ Sito
 • aggiungi la categoria Bomboniere
 • mandami una foto con scritto “foto per il chi sono”
 
-Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”.
+Con i pulsanti: “i miei prodotti”, “testi del sito”, “colori”, “categorie”, “primo piano”, “contatti”, “statistiche”.
 
 Altro: “invita” fa entrare un’altra persona, “persone” mostra chi può usare il bot, “annulla” lascia stare, “sito pronto” toglie la scritta di prova.
 
@@ -152,6 +153,7 @@ async function comando({ env, m, di, base, sito }) {
   if (/^(lista|prodotti|i miei lavori)$|\bmiei prodotti\b/.test(p)) return await lista(env, di, 0), true;
   if (/\bprimo piano\b|\bin evidenza\b|^vetrina$/.test(p)) return await primiScritti(env, di, sito, p), true;
   if (/^(testi|sezioni|testi del sito|le sezioni|cambia (?:i )?testi|modifica (?:il )?sito)$/.test(p)) return await sezioni(env, di), true;
+  if (/^(?:le )?(?:statistiche|visite)(?: del sito)?$|^(?:mostrami|dammi|vedi|voglio vedere|fammi vedere) (?:le )?(?:statistiche|visite)\b|^quant[ei] (?:visite|persone|gente)\b/.test(p)) return await di(await statistiche(env)), true;
   if (/^(colori|i colori|cambia (?:i )?colori)$/.test(p)) return await mostraColori(env, di), true;
   if (/^(categorie|le categorie|gruppi|cambia (?:le )?categorie)$/.test(p)) return await mostraCategorie(env, di), true;
   if (/^(contatti|i miei contatti)$/.test(p)) return await contatti(env, di), true;
@@ -165,10 +167,11 @@ async function comando({ env, m, di, base, sito }) {
     await scrivi(env, 'prova', p === 'sito pronto' ? '' : '1');
     return await di(p === 'sito pronto' ? `Fatto: ho tolto la scritta “sito in prova” e ora i motori di ricerca possono trovarlo.\n${sito}` : 'Fatto: il sito è di nuovo segnato come prova.'), true;
   }
-  if (p === 'invita') {
-    const c = codice();
+  if (/^invita(?: [\p{L}]+){0,2}$/u.test(p)) {
+    const c = codice(), link = env.TELEGRAM_TOKEN ? await telegram.invito(env, c) : '';
     await scrivi(env, 'invito', JSON.stringify({ c, fino: Date.now() + 864e5 }));
-    return await di(`Il codice è ${c}\n\nLa persona da far entrare deve scriverlo a questo bot, su Telegram o su WhatsApp. Vale una volta sola, per 24 ore. Potrà fare tutto quello che fai tu.`), true;
+    if (link) await di(`Inoltra questo messaggio a chi vuoi far entrare:\n\nCiao! Da qui puoi aggiornare il sito. Apri il link con Telegram e premi Avvia:\n${link}`);
+    return await di(`${link ? 'In alternativa al link, il' : 'Il'} codice è ${c}\n\nLa persona da far entrare deve scriverlo a questo bot, su Telegram o su WhatsApp. Vale una volta sola, per 24 ore. Potrà fare tutto quello che fai tu.`), true;
   }
   if (p === 'persone') return await persone(env, m, di), true;
   if (p === 'togli dominio') { await cancella(env, 'dominio'); return await di('Fatto: per ora vale l’indirizzo gratuito. Il prossimo dominio che colleghi a Cloudflare diventa quello ufficiale appena lo apri.'), true; }
@@ -570,6 +573,7 @@ async function bottone({ env, m, di, base, sito }) {
   const [a, id, n] = m.testo.split(':'), num = Number(id);
   if (a === 'lista') return lista(env, di, num || 0);
   if (a === 'contatti') return contatti(env, di);
+  if (a === 'visite') return di(await statistiche(env));
   if (a === 'aiuto') return di(AIUTO);
   if (a === 'via') {
     const r = await fai(env, `DELETE FROM persone WHERE rowid=? AND chat!=?`, num, m.chat);

@@ -19,6 +19,7 @@ Un solo Cloudflare Worker in JavaScript (moduli ES), senza framework, senza buil
 | `src/testi.js` | tutti i testi del sito modificabili dal bot, con testo di partenza e lunghezza massima |
 | `src/colori.js` | i tre colori modificabili, i nomi e i controlli di leggibilità; genera `/colori.css` |
 | `src/dati.js` | tabelle, impostazioni, contatti, categorie, lavori di esempio |
+| `src/conta.js` | statistiche anonime: riceve `/conta` dal sito e scrive il riepilogo per il bot |
 | `src/collega.js` | collega i bot aprendo `/collega?c=CODICE` |
 | `src/pagina.js` | HTML del sito, scritto dal server |
 | `public/` | CSS, JavaScript del sito, caratteri, foto di esempio (`foto-prova/`) e foto dei cataloghi PDF (`catalogo/`) |
@@ -52,6 +53,7 @@ Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
 | `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `sezioni` (quelle aggiunte: `[{id, titolo, testo, foto, dopo}]`), `colori`, `categorie` (`[{n, da}]`: `da` è il nome di partenza, serve alle parole chiave), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
 | `persone` | chi può usare il bot. `chat` è `tg:<id>` oppure `wa:<numero>` |
 | `visti` | messaggi già gestiti, contro i doppioni |
+| `conteggi` | statistiche: totali per `giorno` e `cosa` (`visita`, `tempo` in secondi, `apre:<id>`, `scrive:<id>`…). Mai dati di chi visita |
 
 `contatti` è un JSON: `[{nome, whatsapp, telegram, email, on}]`. Solo quelli con `on` arrivano alla pagina.
 
@@ -114,7 +116,7 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 | Nuovo comando | `comando` in `bot.js`, più `AIUTO` e la tabella nel README |
 
 ## Aspetto del sito
-La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versione scura) è quella scelta da Samuele. Sul telefono le voci del menu stanno in un riquadro sempre in vista in alto, e scorrendo resta un tasto Menu fisso. Il 23 dicembre 2026 è stata scartata anche una versione con pizzo e cuciture tratteggiate. Prima ancora è stata provata una versione più spigolosa, con il nome gigante (commit 954436f), e **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
+La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versione scura) è quella scelta da Samuele. Sul telefono le voci del menu stanno in un riquadro sempre in vista in alto, e scorrendo resta un tasto Menu fisso; i due pulsanti in alto sono affiancati e dello stesso colore. Il 23 dicembre 2026 è stata scartata anche una versione con pizzo e cuciture tratteggiate. Prima ancora è stata provata una versione più spigolosa, con il nome gigante (commit 954436f), e **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
 
 ## Limiti noti
 - Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.

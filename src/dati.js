@@ -8,6 +8,7 @@ const TABELLE = [
   `CREATE TABLE IF NOT EXISTS impostazioni(k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS persone(chat TEXT PRIMARY KEY, nome TEXT NOT NULL, quando INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS visti(id TEXT PRIMARY KEY, quando INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS conteggi(giorno TEXT NOT NULL, cosa TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(giorno, cosa))`,
 ];
 
 // I lavori della prova: si modificano e si tolgono dal bot come tutti gli altri.
