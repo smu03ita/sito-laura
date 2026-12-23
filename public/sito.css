@@ -86,3 +86,4 @@ dialog::backdrop{background:#1d0a11b8}
 #q::placeholder{color:var(--soft);opacity:1}#vuoto:empty{display:none}
 @media(max-width:620px){#q{flex:1 1 100%}}
 .chi+.chi{margin-top:12px}
+.pics.una{height:auto}.pics.una img{height:auto;max-height:560px;object-fit:contain}

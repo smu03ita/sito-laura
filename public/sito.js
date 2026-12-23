@@ -62,6 +62,22 @@ const commissione = () => {
   scelte($('k'), Object.keys(K), k, v => { k = v; commissione(); });
   contatti($('kc'), `Ciao! Vorrei ordinare ${K[k] || 'un lavoro'} su commissione.\n${K[k] ? '' : 'Cosa: \n'}Colori: \nMisure: \nPer quando: `);
 };
+// Foto in alto: calcola le misure perché le tre stiano insieme intere, qualunque forma abbiano.
+const alto = document.querySelector('.pics:not(.una):not(.vuoto)');
+if (alto) {
+  const foto = [...alto.querySelectorAll('img')], spazio = 12;
+  const misura = () => {
+    if (!foto.every(f => f.naturalWidth)) return;
+    const [r1, r2, r3] = foto.map(f => f.naturalWidth / f.naturalHeight), k = 1 / (1 / r2 + 1 / r3);
+    const h = Math.min(560, (alto.clientWidth - spazio + spazio * k) / (r1 + k)), destra = (h - spazio) * k;
+    alto.style.height = `${h}px`;
+    alto.style.gridTemplateColumns = `${r1 * h}px ${destra}px`;
+    alto.style.justifyContent = 'center';
+    alto.querySelector('div').style.gridTemplateRows = `${destra / r2}px ${destra / r3}px`;
+  };
+  foto.forEach(f => { f.onload = misura; });
+  new ResizeObserver(misura).observe(alto);
+}
 if (P.length) { griglia(); $('q').oninput = () => { if ($('q').value) cat = 'Tutti'; griglia(); }; }
 commissione();
 contatti($('ciao'), 'Ciao! Ho visto il tuo sito e vorrei chiederti una cosa.');
