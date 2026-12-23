@@ -17,9 +17,20 @@ const scelte = (dove, voci, ora, su) => {
 };
 
 let cat = 'Tutti';
+// "Scialli" trova "scialle", "perche" trova "perché": via accenti e vocale finale.
+const piano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const parole = s => piano(s).split(/[^a-z0-9]+/).filter(Boolean);
+const trova = (p, gruppo) => {
+  const dove = parole(`${p.n} ${p.d} ${gruppo ? p.c : ''}`);
+  return parole($('q')?.value || '').every(w => { const r = w.length > 3 ? w.replace(/[aeiou]$/, '') : w; return dove.some(d => d.startsWith(r)); });
+};
 const griglia = () => {
   scelte($('f'), ['Tutti', ...new Set(P.map(p => p.c))], cat, v => { cat = v; griglia(); });
-  $('g').replaceChildren(...P.filter(p => cat === 'Tutti' || p.c === cat).map((p, i) => {
+  const cerca = gruppo => P.filter(p => (cat === 'Tutti' || p.c === cat) && trova(p, gruppo));
+  let visti = cerca(false);
+  if (!visti.length) visti = cerca(true); // solo se serve guarda anche il nome del gruppo
+  $('vuoto').replaceChildren(...(visti.length ? [] : ['Non ho trovato niente. Prova con un’altra parola, oppure ', el('a', { href: '#commissione', textContent: 'chiedimelo su commissione' }), '.']));
+  $('g').replaceChildren(...visti.map((p, i) => {
     const s = el('span', { className: 'i' }, el('img', { src: p.f[0], alt: '', loading: i > 5 ? 'lazy' : 'eager' }));
     if (p.venduto) s.append(el('span', { className: 't', textContent: 'Venduto' }));
     return el('button', { className: 'c', onclick: () => apri(p) }, s, el('h3', { textContent: p.n }), el('small', { textContent: p.venduto ? 'Chiedimene uno simile' : 'Chiedi il prezzo' }));
@@ -43,7 +54,7 @@ const commissione = () => {
   scelte($('k'), Object.keys(K), k, v => { k = v; commissione(); });
   contatti($('kc'), `Ciao! Vorrei ordinare ${K[k] || 'un lavoro'} su commissione.\n${K[k] ? '' : 'Cosa: \n'}Colori: \nMisure: \nPer quando: `);
 };
-if (P.length) griglia();
+if (P.length) { griglia(); $('q').oninput = () => { if ($('q').value) cat = 'Tutti'; griglia(); }; }
 commissione();
 contatti($('ciao'), 'Ciao! Ho visto il tuo sito e vorrei chiederti una cosa.');
 const daLink = () => { const p = P.find(p => '#p' + p.id === location.hash); if (p) apri(p); };

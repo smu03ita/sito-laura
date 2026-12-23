@@ -18,8 +18,8 @@ export function pagina(i, prodotti, base) {
 <div class="bs"><a class="b" href="#lavori">Guarda i lavori</a><a class="b o" href="#commissione">Ordina su commissione</a></div></div>
 <div class="pics${vetrina.length ? vetrina.length < 3 ? ' una' : '' : ' vuoto'}">${vetrina.length < 3 ? vetrina.slice(0, 1).map(img).join('') : `${img(vetrina[0])}<div>${img(vetrina[1])}${img(vetrina[2])}</div>`}</div></div>
 </div></header><i class="lace" aria-hidden="true"></i>
-<main><section id="lavori" class="w"><h2>I lavori</h2>
-<div class="f" id="f" role="group" aria-label="Categorie"></div><div id="g">${P.length ? '' : 'I primi lavori arrivano presto.'}</div></section>
+<main><section id="lavori" class="w"><div class="testa"><h2>I lavori</h2>${P.length ? '<input id="q" type="search" placeholder="Cerca: borsa, lana, rosa…" aria-label="Cerca tra i lavori" autocomplete="off" enterkeyhint="search">' : ''}</div>
+<div class="f" id="f" role="group" aria-label="Categorie"></div><div id="g">${P.length ? '' : 'I primi lavori arrivano presto.'}</div><p id="vuoto" role="status"></p></section>
 <section id="commissione"><div class="w"><div><h2>Lo vuoi fatto apposta per te?</h2>
 <p>Dimmi cosa ti piacerebbe, in che colori e per quando ti serve. Ti rispondo se riesco a farlo, in quanto tempo e a che prezzo.</p></div>
 <div><h3 id="cq">Cosa ti piacerebbe?</h3><div class="f" id="k" role="group" aria-labelledby="cq"></div><div id="kc"></div></div></div></section>

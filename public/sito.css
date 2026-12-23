@@ -81,3 +81,7 @@ dialog::backdrop{background:#1d0a11b8}
 #solo{grid-template-columns:minmax(0,1fr)}
 .pics.vuoto{display:none}
 .pics.una{display:block}
+.testa{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+#q{flex:0 1 340px;min-height:48px;padding:10px 20px;border:2px solid var(--rose);border-radius:26px;background:var(--bg);color:var(--ink);font:400 17px Figtree,sans-serif}
+#q::placeholder{color:var(--soft);opacity:1}#vuoto:empty{display:none}
+@media(max-width:620px){#q{flex:1 1 100%}}
