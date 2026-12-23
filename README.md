@@ -13,7 +13,7 @@ Sito vetrina per i lavori fatti a mano (borse, scaldacollo, scialli, ghirlande, 
 |---|---|
 | Sito, ricerca, categorie, commissioni | online |
 | Bot Telegram | collegato, risponde |
-| Contatti sul sito | **da impostare**: finché mancano, il sito dice "I contatti arrivano presto" |
+| Contatti sul sito | impostato il WhatsApp di Laura, si vede solo lei |
 | Primo lavoro caricato dal bot, con foto e vocale | **da provare dal vivo** |
 | WhatsApp per aggiornare il sito | codice pronto, **da collegare** (vedi sotto) |
 | Dominio a pagamento | da fare |
