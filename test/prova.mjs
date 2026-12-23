@@ -169,7 +169,7 @@ risposta = { azione: 'elimina_sezione', voce: 'chi' }; await tg(env, { text: 'el
 // colori
 risposta = { azione: 'colore', voce: 'testata', valore: '#a9bd9b' }; await tg(env, { text: 'fai la testata verde salvia' }); assert.match(ult(), /Verde salvia/); assert.match(ult(), /\?colori=a9bd9b-/); assert.ok(!(await (await pagina(env)).text()).includes('t=a9bd9b')); await tasto(env, 'set:si'); assert.ok((await (await pagina(env)).text()).includes('t=a9bd9b'));
 risposta = { azione: 'colore', voce: 'pulsanti', valore: '#ffff66' }; await tg(env, { text: 'pulsanti giallo chiaro' }); assert.match(ult(), /ritoccato/); await tasto(env, 'set:no');
-{ const c = await (await app.fetch(new Request(B + '/colori.css?t=22355b&p=ffff00&s=}body{'), env, {})).text(); assert.match(c, /^:root\{--field:light-dark\(#22355b,#[0-9a-f]{6}\);--su-field:light-dark\(#ffffff,#fbeef0\);--rose:#[0-9a-f]{6};--bg:light-dark\(#ffffff,#1d1417\)\}$/); }
+{ const c = await (await app.fetch(new Request(B + '/colori.css?t=22355b&p=ffff00&s=}body{'), env, {})).text(); assert.match(c, /^:root\{--logo:light-dark\([^{}]+\);--field:light-dark\(#22355b,#[0-9a-f]{6}\);--su-field:light-dark\(#ffffff,#fbeef0\);--rose:#[0-9a-f]{6};--bg:light-dark\(#ffffff,#1d1417\)\}$/); }
 await tasto(env, 'tinta:pagina:6'); assert.match(ult(), /ritoccato/); await tasto(env, 'set:no');
 // categorie
 risposta = { azione: 'categoria_rinomina', voce: 'Borse', valore: 'Borse e pochette' }; await tg(env, { text: 'chiama la categoria borse borse e pochette' }); await tasto(env, 'set:si'); assert.ok((await dati()).P.some(p => p.c === 'Borse e pochette') && !(await dati()).P.some(p => p.c === 'Borse'));

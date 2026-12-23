@@ -5,7 +5,9 @@ const righe = s => e(s).replace(/\n/g, '<br>');
 const elenco = s => s.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 14);
 
 // Cambia insieme a sito.css e sito.js, così i telefoni non mescolano file vecchi e nuovi. Se è da aggiornare, `npm test` dice il valore giusto.
-export const VERSIONE = 'ccafee80';
+export const VERSIONE = '4cb5ee42';
+// Il nome come logo: una parola per riga, con le lettere un po' mosse (vedi .logo nel CSS). Chi usa un lettore di schermo sente il nome intero.
+export const logo = nome => `<b class="logo" role="img" aria-label="${e(nome)}">${nome.split(/\s+/).filter(Boolean).map(p => `<span>${[...p].map(l => `<i>${e(l)}</i>`).join('')}</span>`).join('')}</b>`;
 export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tinte, extra) {
   const P = prodotti.map(p => ({ id: p.id, n: p.titolo, d: p.testo, c: p.categoria, f: JSON.parse(p.foto), amb: p.amb, venduto: p.stato === 'venduto' }));
   const vetrina = [...primi.map(id => P.find(p => p.id === id)), ...P.filter(p => p.venduto)].slice(0, 3);
@@ -18,9 +20,9 @@ export function pagina(i, prodotti, base, contatti, primi, T, via, ritratto, tin
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(T.nome)}</title><meta name="description" content="${e(frase)}">${i.prova ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:title" content="${e(T.nome)}"><meta property="og:description" content="${e(frase)}"><link rel="canonical" href="${e(base)}/"><meta property="og:url" content="${e(base)}">${T.nome === 'Creazioni Mamy' ? `<meta property="og:image" content="${e(base)}/anteprima.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : vetrina[0] ? `<meta property="og:image" content="${e(base + vetrina[0].f[0])}">` : ''}
-<link rel="icon" href="/icona.svg"><link rel="apple-touch-icon" href="/icona-app.png"><link rel="stylesheet" href="/colori.css?v=2&amp;t=${tinte.testata}&amp;p=${tinte.pulsanti}&amp;s=${tinte.pagina}"><link rel="stylesheet" href="/sito.css?v=${VERSIONE}"></head><body>
+<link rel="icon" href="/icona.svg"><link rel="apple-touch-icon" href="/icona-app.png"><link rel="stylesheet" href="/colori.css?v=3&amp;t=${tinte.testata}&amp;p=${tinte.pulsanti}&amp;s=${tinte.pagina}"><link rel="stylesheet" href="/sito.css?v=${VERSIONE}"></head><body>
 <header class="top"><div class="w">
-<nav aria-label="Principale"><b>${e(T.nome)}</b><div id="voci"><a href="#lavori">${e(T.lavori)}</a>${si('commissione') ? `<a href="#commissione">${e(T.com_menu)}</a>` : ''}${si('ordinare') ? `<a href="#ordinare">${e(T.ord_titolo)}</a>` : ''}${mie.map(x => `<a href="#${x.id}">${e(x.titolo)}</a>`).join('')}${si('chi') ? `<a href="#chi">${e(T.chi_titolo)}</a>` : ''}</div></nav><div id="fisso" hidden><button id="m" aria-expanded="false" aria-controls="elenco">Menu</button><div id="elenco"></div></div>
+<nav aria-label="Principale">${logo(T.nome)}<div id="voci"><a href="#lavori">${e(T.lavori)}</a>${si('commissione') ? `<a href="#commissione">${e(T.com_menu)}</a>` : ''}${si('ordinare') ? `<a href="#ordinare">${e(T.ord_titolo)}</a>` : ''}${mie.map(x => `<a href="#${x.id}">${e(x.titolo)}</a>`).join('')}${si('chi') ? `<a href="#chi">${e(T.chi_titolo)}</a>` : ''}</div></nav><div id="fisso" hidden><button id="m" aria-expanded="false" aria-controls="elenco">Menu</button><div id="elenco"></div></div>
 <div class="hero"${vetrina.length ? '' : ' id="solo"'}><div><h1>${e(T.titolo)}</h1><p>${e(frase)}</p>
 <div class="bs"><a class="b" href="#lavori">Guarda i lavori</a>${si('commissione') ? `<a class="b o" href="#commissione">${e(T.com_bottone)}</a>` : ''}</div></div>
 <div class="pics${vetrina.length ? vetrina.length < 3 ? ' una' : '' : ' vuoto'}">${vetrina.length < 3 ? vetrina.slice(0, 1).map(img).join('') : `${img(vetrina[0])}<div>${img(vetrina[1])}${img(vetrina[2])}</div>`}</div></div>

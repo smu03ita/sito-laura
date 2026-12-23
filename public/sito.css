@@ -132,3 +132,8 @@ dialog{max-height:calc(100dvh - 24px)}dialog[open]{display:flex;flex-direction:c
 .dx.g0{--g:9deg}.dx.g1{--g:5deg;top:-7px}.dx.g2{--g:13deg;top:-9px}.dx.g3{--g:-6deg;top:-13px}
 .sx.g0{--g:-9deg}.sx.g1{--g:-5deg;top:-7px}.sx.g2{--g:-13deg;top:-9px}.sx.g3{--g:6deg;top:-13px}
 @media(max-width:620px){.t{font-size:20px;padding:9px 13px 10px;border-radius:9px;outline-width:1.5px;outline-offset:-5px}.t.dx{right:-6px}.t.sx{left:-6px}}
+/* Logo: "Creazioni" sopra e "Mamy" sotto, con le lettere mosse come nell'immagine del link */
+.logo{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font:400 23px/1 Caprasimo,serif}nav .logo{width:auto}
+.logo span{display:flex;white-space:nowrap}.logo span:last-child:not(:first-child){font-size:1.62em;color:var(--logo)}
+.logo i{font-style:normal;transform:translateY(.04em) rotate(-7deg)}.logo i:nth-child(2n){transform:translateY(-.04em) rotate(5deg)}.logo i:nth-child(4n+3){transform:translateY(.04em) rotate(-4deg)}.logo i:nth-child(4n){transform:translateY(-.05em) rotate(7deg)}
+@media(max-width:620px){.top nav{padding-top:16px}.top .logo{display:flex;width:max-content}}

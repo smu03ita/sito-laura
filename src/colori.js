@@ -20,7 +20,9 @@ export function css(t, p, s) {
   const c = completi({ testata: t, pulsanti: p, pagina: s });
   // di notte la testata si scurisce, così il testo chiaro si legge
   const notte = c.testata === PARTI.testata[1] ? '7a5406' : verso(c.testata, '000000', x => contrasto(x, 'fbeef0') >= 6);
-  return `:root{--field:light-dark(#${c.testata},#${notte});--su-field:light-dark(#${contrasto(c.testata, SCURO) >= 4.5 ? SCURO : 'ffffff'},#fbeef0);--rose:#${c.pulsanti};--bg:light-dark(#${c.pagina},#1d1417)}`;
+  // seconda parola del logo: il colore dei pulsanti se si legge sulla testata, se no quello del testo
+  const logo = contrasto(c.testata, c.pulsanti) >= 2.8 ? '#' + c.pulsanti : 'var(--su-field)', logoNotte = contrasto(notte, PARTI.testata[1]) >= 3 ? '#' + PARTI.testata[1] : 'var(--su-field)';
+  return `:root{--logo:light-dark(${logo},${logoNotte});--field:light-dark(#${c.testata},#${notte});--su-field:light-dark(#${contrasto(c.testata, SCURO) >= 4.5 ? SCURO : 'ffffff'},#fbeef0);--rose:#${c.pulsanti};--bg:light-dark(#${c.pagina},#1d1417)}`;
 }
 export function daTesto(s) {
   s = (s || '').trim().replace(/^#/, '');
