@@ -113,11 +113,7 @@ Nel test la riga `AI testo: quota` è voluta: simula l'AI che non risponde.
 | Nuovo comando | `comando` in `bot.js`, più `AIUTO` e la tabella nel README |
 
 ## Aspetto del sito
-Deve sembrare il banco di un'artigiana, non un modello pronto. Scelte da mantenere:
-- Il nome è l'insegna; il bordo all'uncinetto (`public/pizzo.svg`) è l'unico elemento decorativo, insieme ai tratteggi che ricordano le cuciture.
-- Foto con angoli vivi e mai tagliate. Niente pillole, ombre, sfumature, zoom al passaggio del mouse, griglie di schede uguali.
-- Sotto le foto solo informazioni utili (la misura), non frasi ripetute.
-- Tema solo chiaro, perché i colori si cambiano dal bot.
+La grafica attuale (pulsanti a pillola, foto arrotondate, bordo a festone, versione scura) è quella scelta da Samuele. Il 23 dicembre 2026 è stata provata una versione più spigolosa, con il nome gigante (commit 954436f), e **non è piaciuta**: non riproporla e non cambiare lo stile senza chiedere. Le foto non vanno tagliate.
 
 ## Limiti noti
 - Vocali, foto e invio su WhatsApp sono provati solo con servizi finti. Alla prima prova dal vivo controlla i log.

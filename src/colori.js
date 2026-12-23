@@ -18,7 +18,9 @@ export function adatta(parte, h) {
 export const completi = c => Object.fromEntries(Object.entries(PARTI).map(([k, v]) => [k, adatta(k, valido(c?.[k]) ? c[k] : v[1])]));
 export function css(t, p, s) {
   const c = completi({ testata: t, pulsanti: p, pagina: s });
-  return `:root{--field:#${c.testata};--su-field:#${contrasto(c.testata, SCURO) >= 4.5 ? SCURO : 'ffffff'};--rose:#${c.pulsanti};--bg:#${c.pagina}}`;
+  // di notte la testata si scurisce, così il testo chiaro si legge
+  const notte = c.testata === PARTI.testata[1] ? '7a5406' : verso(c.testata, '000000', x => contrasto(x, 'fbeef0') >= 6);
+  return `:root{--field:light-dark(#${c.testata},#${notte});--su-field:light-dark(#${contrasto(c.testata, SCURO) >= 4.5 ? SCURO : 'ffffff'},#fbeef0);--rose:#${c.pulsanti};--bg:light-dark(#${c.pagina},#1d1417)}`;
 }
 export function daTesto(s) {
   s = (s || '').trim().replace(/^#/, '');
