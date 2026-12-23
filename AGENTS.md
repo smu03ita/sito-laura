@@ -82,7 +82,7 @@ I pulsanti hanno id come `pub:12` o `usa:1`, gestiti in `bottone`.
 - I contatti nascosti non devono comparire nemmeno nel sorgente della pagina.
 - Se l'AI non risponde, il bot deve funzionare lo stesso (`semplice` in `ai.js`).
 - L'AI non modifica mai niente da sola: `capisci` restituisce un'azione tra quelle previste, il codice controlla id e chiavi e chiede conferma (tranne il primo piano).
-- L'AI non deve inventare materiali o misure. Niente prezzi sul sito, finché non si decide il contrario.
+- L'AI non deve inventare materiali o misure. Niente prezzi sul sito e nemmeno inviti a chiederli ("Chiedi informazioni", non "Chiedi il prezzo"), finché non si decide il contrario.
 - Limiti di WhatsApp: massimo 3 pulsanti da 20 caratteri; oltre, un elenco di massimo 10 righe da 24 caratteri. `canali.js` sceglie e taglia da solo.
 - WhatsApp permette risposte libere solo entro 24 ore dall'ultimo messaggio della persona. Oggi il bot risponde e basta; un avviso spontaneo richiede un modello approvato e si paga.
 
