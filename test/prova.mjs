@@ -52,6 +52,9 @@ assert.deepEqual(cambio('cambia il numero whatsapp in 333 1234567'), { k: 'whats
 assert.deepEqual(cambio('Cambia telegram @maria_crea'), { k: 'telegram', v: 'maria_crea' });
 assert.deepEqual(cambio('cambia telegram in maria_crea'), { k: 'telegram', v: 'maria_crea' });
 assert.deepEqual(cambio('cambia l’email: Zia@Esempio.it'), { k: 'email', v: 'zia@esempio.it' });
+for (const f of ['Si cambia whatsapp 3331234567', 'sì, puoi cambiare il numero in 333 123 4567', '3331234567', 'whatsapp 333 1234567', 'Il mio numero è +39 333 1234567']) assert.deepEqual(cambio(f), { k: 'whatsapp', v: '393331234567' }, f);
+assert.equal(cambio('email zia@esempio.it').v, 'zia@esempio.it'); assert.equal(cambio('telegram @maria_crea').v, 'maria_crea');
+assert.equal(cambio('borsa porta telefono 20x30'), null); assert.equal(cambio('sciarpa lunga 180 cm'), null); assert.equal(cambio('Sicuramente di lana'), null);
 assert.deepEqual(cambio('togli telegram'), { k: 'telegram', v: '' });
 assert.equal(cambio('cambia nome del sito in Le creazioni di Anna').v, 'Le creazioni di Anna');
 assert.equal(cambio('nuova borsa porta telefono fatta a mano'), null); assert.equal(cambio('mettila in cotone'), null);
@@ -68,6 +71,7 @@ inviati = []; await tg(env, { text: 'ABCDEFGH' }, 666); assert.equal(inviati.len
 await tg(env, { text: 'cambia whatsapp 333 1234567' }); assert.match(ult(), /\+393331234567/); assert.deepEqual(tasti(), ['set:si', 'set:no']);
 assert.ok(!(await (await pagina(env)).text()).includes('393331234567'), 'prima della conferma non cambia');
 await tasto(env, 'set:si'); assert.ok((await (await pagina(env)).text()).includes('393331234567'));
+await tg(env, { text: 'Sì cambia email zia@esempio.it' }); await tg(env, { text: 'Sì' }); assert.ok((await (await pagina(env)).text()).includes('zia@esempio.it'));
 await tg(env, { text: 'cambia email boh' }); assert.match(ult(), /cambia email nome@/);
 
 // due foto e una didascalia insieme = un lavoro solo, una risposta sola
@@ -112,6 +116,7 @@ await wa(env, { type: 'interactive', interactive: { button_reply: { id: tasti()[
 // AI che si rompe: si va avanti lo stesso
 env = mondo(async () => { throw new Error('quota'); });
 await tg(env, { text: 'ABCDEFGH' }); await tg(env, { ...foto, caption: 'borsa rossa' }); assert.match(ult(), /Borsa rossa/);
+await tg(env, { text: 'pubblica' }); assert.match(ult(), /è sul sito/); await tg(env, { ...foto, caption: 'borsa blu' });
 
 // dominio: il primo vero diventa ufficiale
 assert.equal((await pagina(env, 'https://www.creazioni.it')).status, 200);

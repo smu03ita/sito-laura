@@ -80,6 +80,12 @@ export function numero(s) {
   return /^[1-9]\d{9,14}$/.test(n) ? n : null;
 }
 export function cambio(t) {
+  // "Sì, puoi cambiare…", "ok cambia…": conta quello che viene dopo
+  t = t.trim().replace(/^(?:(?:s[iì]|ok|allora|ciao|senti|per favore|per piacere|puoi|potresti|vorrei|voglio|devo|devi|bisogna)(?=[\s,.:!])[\s,.:!]*)+/i, '');
+  // anche solo il contatto, senza altre parole
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(t)) return { k: 'email', v: t.toLowerCase() };
+  if (/^\+?[\d\s./-]{9,20}$/.test(t) && numero(t)) return { k: 'whatsapp', v: numero(t) };
+  if (/^(?:il mio |la mia |mio |mia )?(?:whats?app|telegram|e-?mail|mail|numero|cellulare|telefono)\b[\s:è]*(?:\+?[\d\s./-]{9,20}|@\w{5,32}|\S+@\S+)$/i.test(t)) t = 'metti ' + t;
   let r = t.match(/^cambi\w*\s+(?:il\s+)?nome(?:\s+del\s+sito)?(?:\s+in)?\s*:?\s+([\s\S]+)$/i);
   if (r) return { k: 'nome', v: r[1].trim().slice(0, 40) };
   r = t.match(/^cambi\w*\s+(?:il\s+)?chi\s+sono(?:\s+in)?\s*:?\s+([\s\S]+)$/i);
@@ -105,7 +111,7 @@ export function cambio(t) {
 const COSA = { nome: 'Nome del sito', chi: 'Chi sono', whatsapp: 'WhatsApp', telegram: 'Telegram', email: 'Email' };
 const mostra = (k, v) => (!v ? 'non impostato' : k === 'whatsapp' ? '+' + v : k === 'telegram' ? '@' + v : v);
 
-async function comando({ env, m, di, sito }) {
+async function comando({ env, m, di, base, sito }) {
   const t = m.testo, p = t.toLowerCase().replace(/^\//, '').replace(/[.!?]+$/, '').trim();
   if (/^(start\b.*|menu|ciao|buongiorno|buonasera|salve)$/.test(p)) return await menu(di), true;
   if (/^(grazie( mille)?|ok|va bene|perfetto|👍|🙏)$/u.test(p)) return true;
@@ -128,6 +134,14 @@ async function comando({ env, m, di, sito }) {
   }
   if (p === 'persone') return await persone(env, m, di), true;
   if (p === 'togli dominio') { await cancella(env, 'dominio'); return await di('Fatto: per ora vale l’indirizzo gratuito. Il prossimo dominio che colleghi a Cloudflare diventa quello ufficiale appena lo apri.'), true; }
+  // "sì", "no" e "pubblica" scritti valgono come i pulsanti
+  const si = /^(?:s[iì]|confermo|conferma|s[iì],? (?:cambia|confermo|va bene)|cambia)$/.test(p), no = p === 'no';
+  if ((si || no) && await leggi(env, 'attesa:' + m.chat)) return await bottone({ env, m: { ...m, testo: si ? 'set:si' : 'set:no' }, di, base, sito }), true;
+  if (si || /^(?:s[iì],? )?(?:pubblica(?:lo|la)?|salva)$/.test(p)) {
+    const b = await viva(env, m.chat);
+    if (b?.stato === 'anteprima') return await bottone({ env, m: { ...m, testo: (b.categoria ? 'pub:' : 'cat:') + b.id }, di, base, sito }), true;
+    if (si) return true;
+  }
   const c = cambio(t);
   if (!c) return false;
   if (c.no) return await di(`Non ho capito il nuovo contatto. Scrivilo così:\n\n${c.no}`), true;
