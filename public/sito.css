@@ -110,3 +110,14 @@ dialog::backdrop{background:#1d0a11b8}
 #elenco{display:none}#elenco.su{display:block;border:2px solid color-mix(in srgb,var(--ink) 30%,var(--bg));margin-top:8px;padding:6px 20px;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px #1d0a1155;pointer-events:auto}
 #elenco a{display:flex;align-items:center;min-height:52px;color:inherit;font-weight:600;font-size:18px;text-decoration:none}#elenco a+a{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
 }
+/* Scheda del lavoro sul telefono: tutta in una schermata. Si rimpicciolisce la foto (mai tagliata), poi scorre il testo; il pulsante per scrivere resta sempre in vista. */
+#dw{align-self:stretch}
+@media(max-width:620px){
+dialog{max-height:calc(100dvh - 24px)}dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+.d{display:flex;flex-direction:column;min-height:0}
+.d>.gal{flex:0 1000 auto;min-height:min(150px,26dvh);max-height:56dvh;align-items:stretch!important}.d .gal img{align-self:stretch;height:auto;max-height:none}
+.d>div:not(.gal){flex:0 1 auto;min-height:0;overflow-y:auto;gap:8px;padding:16px 18px 0}
+.d h2{font-size:25px;padding-right:0}.note{font-size:14px;line-height:1.4}.d #dw{padding-bottom:16px}
+.d #dw .b{width:100%}
+}
+@media(max-width:620px),(max-height:560px){.d #dw{position:sticky;bottom:0;background:var(--bg);padding-top:8px}}
