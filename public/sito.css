@@ -95,3 +95,10 @@ dialog::backdrop{background:#1d0a11b8}
 .top .b.o{color:inherit;box-shadow:inset 0 0 0 2px currentColor}.top .b.o:hover{background:var(--su-field);color:var(--field)}
 .extra{padding-block:clamp(36px,5vw,60px)}.extra p{margin-top:14px;font-size:18px}.extra img{margin-top:22px;border-radius:18px;max-height:560px}
 .extra+.extra{padding-top:0}
+#voci{display:flex;flex-wrap:wrap;gap:6px 22px}#m{display:none}
+@media(max-width:620px){
+.top nav{position:relative;flex-wrap:nowrap;padding-block:10px}.top nav b{width:auto}
+#m{display:block;flex:none;min-width:88px;min-height:44px;padding:8px 18px;border:2px solid currentColor;border-radius:22px;background:none;color:inherit;font:700 16px 'Figtree',sans-serif;cursor:pointer}
+#voci{display:none}#voci.su{display:block;position:absolute;z-index:5;top:100%;left:0;right:0;padding:6px 20px;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px #1d0a1155}
+#voci a{min-height:52px;font-size:18px}#voci a+a{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+}
