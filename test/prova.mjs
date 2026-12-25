@@ -231,7 +231,7 @@ await app.scheduled({}, env);
   assert.equal((await api('foto', Buffer.from('<svg>')))[0], 400); const [, f] = await api('foto', JPG); assert.match(f.foto, /^\/foto\//);
   assert.equal((await api('salva', { titolo: 'X', testo: 'Y', categoria: 'Borse', foto: ['https://altro.it/a.jpg', '/foto/../x'] }))[0], 400);
   const [, n] = await api('salva', { titolo: 'Borsa <b>blu</b>', testo: 'In cotone, 20 euro.', categoria: 'Borse', foto: [f.foto] }); assert.ok(n.prezzo);
-  let h = await (await pagina(env)).text(); assert.ok(h.includes('Borsa \\u003cb>blu')); assert.ok(!h.includes('20 euro'));
+  let h = await (await pagina(env)).text(); assert.ok(h.includes('Borsa \\u003cb>blu')); assert.ok(!h.includes('20 euro')); assert.ok(h.includes('In cotone.') && !h.includes('cotone,.'));
   const suo = async () => (await api('dati'))[1].P.find(p => p.id === n.id);
   await api('salva', { id: n.id, titolo: 'Borsa blu', testo: 'In cotone.', categoria: 'Boh', foto: [f.foto], amb: true }); assert.deepEqual(await suo(), { id: n.id, titolo: 'Borsa blu', testo: 'In cotone.', categoria: 'Altro', foto: [f.foto], amb: 1, stato: 'online', alto: true });
   await api('salva', { id: 1, titolo: 'Collo', testo: 'Nero.', categoria: 'Altro', foto: ['/foto-prova/collo.jpg'] }); assert.equal((await api('dati'))[1].P.find(p => p.id === 1).titolo, 'Collo');
@@ -257,6 +257,28 @@ await app.scheduled({}, env);
   await tg(env, { text: 'pagina di gestione' }); assert.match(ult(), /Laura: 3 dispositivi collegati, ha la password, ha Google/); await tasto(env, tasti()[1]); assert.equal((await api('dati'))[0], 401);
   await tg(env, { text: 'link per me' }); assert.ok(inviati.some(x => /Ciao Samu!/.test(x.text || ''))); await api('link', { t: link() }); assert.equal((await api('dati'))[0], 200); await api('esci', { tutti: true }); assert.equal(bis, '');
   await app.scheduled({}, env); }
+{ // l'app: chiave al posto del cookie, più lavori insieme, personalizzazione
+  const env = mondo(); await tg(env, { text: '/start ABCDEFGH' }); await tg(env, { text: 'link per Laura' });
+  const t = inviati.map(x => x.text?.match?.(/#entra=([0-9a-f]{64})/)?.[1]).filter(Boolean).at(-1); let chiave = '';
+  const api = async (cosa, corpo = {}, h = {}) => { const r = await app.fetch(new Request(`${B}/gestione/api/${cosa}`, { method: 'POST', body: Buffer.isBuffer(corpo) ? corpo : JSON.stringify(corpo), headers: { 'x-app': '1', ...(chiave && { authorization: 'Bearer ' + chiave }), 'cf-connecting-ip': '1.2.3.4', ...h } }), env, {}); assert.equal(r.headers.get('set-cookie'), null, 'all’app niente cookie'); return [r.status, await r.json()]; };
+  for (const c of ['dati', 'sito', 'stato', 'scrivitesto', 'colore', 'categoria', 'venduti', 'ritratto', 'sezione']) assert.equal((await api(c))[0], 401, c);
+  const [, e1] = await api('link', { t }); assert.match(e1.chiave, /^[0-9a-f]{64}$/); assert.equal((await api('link', { t }))[0], 403); chiave = e1.chiave;
+  // la chiave dell'app non vale come cookie da un altro sito, e il cookie non vale con X-App
+  assert.equal((await app.fetch(new Request(`${B}/gestione/api/dati`, { method: 'POST', body: '{}', headers: { origin: 'https://altro.it', cookie: '__Host-gestione=' + chiave } }), env, {})).status, 403);
+  assert.equal((await api('dati', {}, { authorization: '', cookie: '__Host-gestione=' + chiave }))[0], 401);
+  const html = async () => (await (await pagina(env)).text()), stato = async id => (await api('dati'))[1].P.find(p => p.id === id).stato;
+  assert.equal((await api('stato', { ids: [1, 2, 3], stato: 'venduto' }))[1].n, 3); assert.equal(await stato(2), 'venduto'); assert.equal(await stato(4), 'online');
+  await api('stato', { ids: [2], stato: 'nascosto' }); let P = JSON.parse((await html()).match(/id="dati">(.*?)<\/script>/s)[1]).P; assert.ok(!P.some(p => p.id === 2)); assert.ok(P.find(p => p.id === 1).venduto);
+  for (const x of [[], ['1;DROP'], undefined]) assert.equal((await api('stato', { ids: x, stato: 'tolto' }))[0], 400); assert.equal((await api('stato', { ids: [999], stato: 'tolto' }))[0], 404);
+  await tasto(env, 'p:2'); assert.match(ult(), /nascosto dal sito/); assert.ok(tasti().includes('vend:2')); await tasto(env, 'vend:2'); assert.equal(await stato(2), 'venduto'); await tasto(env, 'nasc:2'); assert.equal(await stato(2), 'nascosto');
+  let [, s] = await api('sito'); assert.ok(s.sezioni.find(x => x.id === 'chi').testi.some(x => x.k === 'chi')); assert.equal(s.venduti, 2);
+  assert.equal((await api('scrivitesto', { k: 'chi', v: 'Cucio da <b>sempre</b>.' }))[0], 200); assert.ok((await html()).includes('Cucio da &#60;b&#62;')); assert.equal((await api('scrivitesto', { k: 'constructor', v: 'x' }))[0], 404); assert.equal((await api('scrivitesto', { k: 'chi', v: ' ' }))[0], 400);
+  await api('sezione', { id: 'ordinare', nascosta: true }); assert.ok(!(await html()).includes('id="ordinare"')); await api('sezione', { id: 'ordinare', nascosta: false }); assert.ok((await html()).includes('id="ordinare"')); assert.equal((await api('sezione', { id: 'inizio', nascosta: true }))[0], 400);
+  assert.equal((await api('colore', { parte: 'testata', v: 'a9bd9b' }))[1].colori.testata, 'a9bd9b'); assert.ok((await html()).includes('t=a9bd9b')); assert.equal((await api('colore', { parte: 'testata', v: 'rosso' }))[0], 400);
+  assert.equal((await api('categoria', { a: 'bomboniere' }))[0], 200); assert.equal((await api('categoria', { a: 'Bomboniere' }))[0], 400); await api('categoria', { da: 'Borse', a: 'Borse e pochette' }); assert.ok((await api('dati'))[1].P.some(p => p.categoria === 'Borse e pochette')); await api('categoria', { da: 'Borse e pochette', via: true }); assert.ok(!(await api('dati'))[1].P.some(p => p.categoria === 'Borse e pochette')); assert.equal((await api('categoria', { da: 'Altro', via: true }))[0], 400);
+  await api('venduti', { n: 0 }); assert.equal((await api('sito'))[1].venduti, 0); assert.equal((await api('venduti', { n: 9 }))[0], 400);
+  const [, f] = await api('foto', JPG); assert.equal((await api('ritratto', { foto: f.foto }))[0], 200); assert.ok((await html()).includes(f.foto)); assert.equal((await api('ritratto', { foto: 'https://altro.it/x.jpg' }))[0], 400);
+  await api('esci'); assert.equal((await api('dati'))[0], 401); }
 { // venduti per pagina
   const env = mondo(); await tg(env, { text: '/start ABCDEFGH' }); const V = async () => JSON.parse((await (await pagina(env)).text()).match(/id="dati">(.*?)<\/script>/s)[1]).V;
   assert.equal(await V(), 2); await tg(env, { text: 'venduti' }); assert.match(ult(), /massimo 2/); assert.deepEqual(tasti(), ['venduti:0', 'venduti:1', 'venduti:2', 'venduti:3']);

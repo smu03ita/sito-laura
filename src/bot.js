@@ -339,7 +339,7 @@ async function proponiColore(env, m, di, sito, parte, h) {
 
 /* ---------- categorie ---------- */
 async function mostraCategorie(env, di) {
-  const l = await categorie(env), n = Object.fromEntries((await tutti(env, `SELECT categoria c,COUNT(*) n FROM prodotti WHERE stato!='tolto' GROUP BY categoria`)).map(x => [x.c, x.n]));
+  const l = await categorie(env), n = Object.fromEntries((await tutti(env, `SELECT categoria c,COUNT(*) n FROM prodotti WHERE stato IN('online','venduto') GROUP BY categoria`)).map(x => [x.c, x.n]));
   return di(`Le categorie:\n\n${l.map(c => `${c.n}: ${n[c.n] || 0}`).join('\n')}\n\nQuale vuoi cambiare?`, { bottoni: [...l.map((c, i) => ({ id: 'cate:' + i, t: c.n })).filter(b => b.t !== 'Altro'), ...(l.length < MAX_CATEGORIE ? [{ id: 'catn', t: '+ Categoria nuova' }] : [])], elenco: 'Scegli' });
 }
 async function unaCategoria(env, di, i) {
@@ -538,6 +538,7 @@ async function fotoBozza(env, b) {
 }
 
 /* ---------- primo piano: le tre foto in alto ---------- */
+const èVenduto = p => p.stato === 'venduto' || p.stato === 'nascosto';
 const inVista = env => tutti(env, `SELECT id,titolo,stato FROM prodotti WHERE stato='online' ORDER BY id DESC`);
 const POSTI = ['Grande', 'Piccola in alto', 'Piccola in basso'];
 async function primi(env, di, sito, inizio = '') {
@@ -604,10 +605,10 @@ async function notaScritta(env, di, togli, testo) {
 async function lista(env, di, da) {
   const l = await tutti(env, `SELECT id,titolo,stato FROM prodotti WHERE stato!='tolto' ORDER BY id DESC LIMIT 9 OFFSET ?`, da);
   if (!l.length) return di(da ? 'Non ce ne sono altri.' : 'Non c’è ancora nessun lavoro. Mandami una foto per iniziare.');
-  const b = l.slice(0, 8).map(p => ({ id: 'p:' + p.id, t: (p.stato === 'venduto' ? '✓ ' : '') + p.titolo }));
+  const b = l.slice(0, 8).map(p => ({ id: 'p:' + p.id, t: (èVenduto(p) ? '✓ ' : '') + p.titolo }));
   if (l.length > 8) b.push({ id: 'lista:' + (da + 8), t: 'Altri…' });
   b.push({ id: 'primi', t: '★ Primo piano' });
-  await di('Quale vuoi cambiare?' + (l.some(p => p.stato === 'venduto') ? '\n(✓ = venduto)' : ''), { bottoni: b, elenco: 'I miei prodotti' });
+  await di('Quale vuoi cambiare?' + (l.some(èVenduto) ? '\n(✓ = venduto)' : ''), { bottoni: b, elenco: 'I miei prodotti' });
 }
 
 async function bottone({ env, m, di, base, sito }) {
@@ -718,14 +719,15 @@ async function bottone({ env, m, di, base, sito }) {
     if (x.on) return di(`Fatto! ${COSA[c.k]} di ${x.nome}: ${mostra(c.k, c.v)}\n\nControlla che sia giusto: ${sito}`);
     return di(`Salvato! ${COSA[c.k]} di ${x.nome}: ${mostra(c.k, c.v)}\n\nPer ora sul sito si vede solo ${l.filter(y => y.on).map(y => y.nome).join(' e ')}. Chi si deve vedere?`, { bottoni: scelteUso(l), elenco: 'Chi si vede' });
   }
-  if (['p', 'nota', 'vend', 'disp', 'mod', 'togli', 'rimetti'].includes(a)) {
+  if (['p', 'nota', 'vend', 'nasc', 'disp', 'mod', 'togli', 'rimetti'].includes(a)) {
     const p = await uno(env, `SELECT * FROM prodotti WHERE id=?`, num);
     if (!p) return di('Non trovo più questo lavoro.');
     const stato = s => fai(env, `UPDATE prodotti SET stato=? WHERE id=?`, s, num);
-    if (a === 'p') return di(`${p.titolo}\n${p.testo}${p.stato === 'venduto' ? '\n\nSegnato come venduto.' : ''}`, { foto: base + JSON.parse(p.foto)[0],
-      bottoni: [p.stato === 'venduto' ? { id: 'disp:' + num, t: 'Di nuovo disponibile' } : { id: 'vend:' + num, t: 'Venduto' }, { id: 'mod:' + num, t: 'Modifica' }, { id: 'togli:' + num, t: 'Togli dal sito' }, ...(p.stato === 'online' ? [{ id: 'primo:' + num, t: '★ Primo piano' }] : []), { id: 'nota:' + num, t: p.amb ? 'Togli la nota AI' : 'Metti la nota AI' }] });
+    if (a === 'p') return di(`${p.titolo}\n${p.testo}${p.stato === 'venduto' ? '\n\nSegnato come venduto.' : p.stato === 'nascosto' ? '\n\nVenduto, nascosto dal sito.' : ''}`, { foto: base + JSON.parse(p.foto)[0],
+      bottoni: [...(èVenduto(p) ? [p.stato === 'venduto' ? { id: 'nasc:' + num, t: 'Nascondi dal sito' } : { id: 'vend:' + num, t: 'Mostra tra i venduti' }] : []), èVenduto(p) ? { id: 'disp:' + num, t: 'Di nuovo disponibile' } : { id: 'vend:' + num, t: 'Venduto' }, { id: 'mod:' + num, t: 'Modifica' }, { id: 'togli:' + num, t: 'Togli dal sito' }, ...(p.stato === 'online' ? [{ id: 'primo:' + num, t: '★ Primo piano' }] : []), { id: 'nota:' + num, t: p.amb ? 'Togli la nota AI' : 'Metti la nota AI' }] });
     if (a === 'nota') { await fai(env, `UPDATE prodotti SET amb=? WHERE id=?`, p.amb ? 0 : 1, num); return di(`Fatto! Sotto la foto di “${p.titolo}” ${p.amb ? 'non c’è più' : 'adesso c’è'} la nota sull’intelligenza artificiale.`); }
     if (a === 'vend') return await stato('venduto'), di(`“${p.titolo}” è segnato come venduto.`);
+    if (a === 'nasc') return await stato('nascosto'), di(`“${p.titolo}” resta tra i venduti, ma non si vede più sul sito.`);
     if (a === 'disp') return await stato('online'), di(`“${p.titolo}” è di nuovo disponibile.`);
     if (a === 'togli') return await stato('tolto'), di(`“${p.titolo}” non è più sul sito.`, { bottoni: [{ id: 'rimetti:' + num, t: 'Rimettilo' }] });
     if (a === 'rimetti') return await stato('online'), di(`“${p.titolo}” è di nuovo sul sito.`);

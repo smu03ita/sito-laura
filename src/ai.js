@@ -23,7 +23,7 @@ function gruppo(t, cat) {
 const maiuscola = s => s.charAt(0).toUpperCase() + s.slice(1);
 const PREZZO = /(?:(?:costa|prezzo|viene|a)\s*:?\s*)?(?:€\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:€|euro\b))/gi;
 export const haPrezzo = t => new RegExp(PREZZO.source, 'i').test(t);
-export const togliPrezzo = t => t.replace(PREZZO, '').replace(/\s+([,.;])/g, '$1').replace(/[ \t]{2,}/g, ' ').replace(/^[\s,;.]+|[\s,;]+$/g, '');
+export const togliPrezzo = t => t.replace(PREZZO, '').replace(/\s+([,.;])/g, '$1').replace(/[,;]+([.;])/g, '$1').replace(/[ \t]{2,}/g, ' ').replace(/^[\s,;.]+|[\s,;]+$/g, '');
 
 export function semplice(originale) {
   const testo = maiuscola(togliPrezzo(originale.trim()));

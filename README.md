@@ -23,6 +23,7 @@ I link personali **non si scrivono qui**: chi li ha può cambiare i lavori sul s
 | aggiungere un lavoro | **+ Aggiungi un lavoro** | mando la foto e due parole, o un vocale |
 | correggere nome, descrizione o foto | tocco il lavoro | "i dischetti sono di cotone" |
 | segnarlo come venduto | tocco il lavoro > **Segna come venduto** | "ho venduto la pochette" |
+| tenerlo tra i venduti senza mostrarlo | tocco il lavoro > **Nascondi dal sito** | `i miei prodotti` |
 | toglierlo o rimetterlo | tocco il lavoro > **Togli dal sito** (poi è in **Tolti**) | `i miei prodotti` |
 | scegliere le tre foto in alto | tocco il lavoro > **Metti in primo piano** | "metti in primo piano le ghirlande" |
 | cambiare testi, sezioni, colori, categorie, contatti | – | `testi del sito`, `colori`, `categorie`, `contatti` |

@@ -50,7 +50,7 @@ Le tabelle si creano da sole al primo avvio (`prepara` in `dati.js`).
 
 | Tabella | Contenuto |
 |---|---|
-| `prodotti` | `stato`: `online`, `venduto`, `tolto` (nascosto, non cancellato). `foto`: JSON di percorsi. `amb`: 1 se la foto è ambientata |
+| `prodotti` | `stato`: `online`, `venduto` (si vede con il timbro), `nascosto` (venduto, ma non si vede sul sito), `tolto` (fuori dal sito, non cancellato). `foto`: JSON di percorsi. `amb`: 1 se la foto è ambientata |
 | `bozze` | lavori in preparazione. `stato`: `raccolta` → `anteprima` → `fatta` oppure `annullata`. `prodotto` valorizzato = modifica di uno esistente |
 | `bozza_foto` | foto di una bozza |
 | `impostazioni` | chiave/valore: `testi` (JSON, solo quelli cambiati), `nascoste` (sezioni), `ritratto` (foto di Chi sono), `sezioni` (quelle aggiunte: `[{id, titolo, testo, foto, dopo}]`), `colori`, `categorie` (`[{n, da}]`: `da` è il nome di partenza, serve alle parole chiave), `nome` e `chi` (vecchio formato, valgono se mancano in `testi`), `prova`, `dominio`, `venduti` (quanti per pagina, da 0 a 5; ordine in `ordina` di `sito.js`), `contatti`, `primi` (id dei tre lavori in alto), `invito`, `attesa:<chat>`, `creato` |
@@ -90,6 +90,8 @@ I pulsanti hanno id come `pub:12` o `usa:1`, gestiti in `bottone`.
 
 ## Pagina di gestione
 - `public/gestione.js` e `gestione.css` sono il lato browser; `src/gestione.js` il server. Le API sono `POST /gestione/api/<azione>`, accettate solo con `Origin` uguale al sito e cookie di sessione `__Host-gestione`.
+- L'app Android (repository `app-laura`) usa le stesse API con `X-App: 1` e `Authorization: Bearer <chiave>` al posto di `Origin` e cookie. La chiave arriva dallo stesso link personale. Non aggiungere mai intestazioni CORS a `/gestione/api/`: è ciò che impedisce ad altri siti di imitare l'app.
+- Azioni usate solo dall'app: `sito` (legge tutto ciò che si personalizza), `scrivitesto`, `sezione`, `colore`, `categoria`, `venduti`, `ritratto`. `stato` accetta anche `ids`, per più lavori insieme.
 - Non c'è registrazione: un accesso nasce solo da `link per …` nel bot. Il link ha il codice dopo `#`, vale 7 giorni e una volta sola.
 - La password non arriva mai al server: il browser manda PBKDF2 (600.000 giri), il server ne salva l'impronta con un sale. Così non si supera la CPU del piano gratuito. Non cambiare giri o sale: nessuno riuscirebbe più a entrare.
 - Google si attiva con i secret `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (indirizzo di ritorno: `https://<dominio>/gestione/google/ritorno`). Entra solo un account già collegato da "Il mio accesso": non basta l'email uguale.

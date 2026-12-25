@@ -43,7 +43,8 @@ function ingresso(link) {
   $('mio').hidden = true;
   if (link) {
     const vai = b('Entra', () => lavora(vai, 'Un momento…', async () => { await api('link', { t: link }); history.replaceState(null, '', '/gestione'); await inizio(true); }), 'b grande');
-    return mostra(el('section', { className: 'stretto' }, el('h1', { textContent: 'Ciao!' }), el('p', { textContent: 'Da qui metti i tuoi lavori sul sito. Premi Entra: questo telefono resterà collegato e non dovrai rifarlo.' }), vai));
+    return mostra(el('section', { className: 'stretto' }, el('h1', { textContent: 'Ciao!' }), el('p', { textContent: 'Da qui metti i tuoi lavori sul sito. Premi Entra: questo telefono resterà collegato e non dovrai rifarlo.' }), vai,
+      /Android/i.test(navigator.userAgent) ? el('a', { className: 'b o', style: 'margin-top:14px', href: 'creazionimamy://entra?t=' + link, textContent: 'Apri nell’app Creazioni Mamy' }) : null));
   }
   const vai = el('button', { className: 'b grande', textContent: 'Entra' });
   const f = el('form', { onsubmit: ev => { ev.preventDefault(); lavora(vai, 'Un momento…', async () => { const m = $('email').value; await api('entra', { email: m, chiave: await chiave(m, $('parola').value) }); await inizio(); }); } },
@@ -55,16 +56,17 @@ function ingresso(link) {
 
 /* ---------- elenco ---------- */
 const STATI = { online: 'Sul sito', venduto: 'Venduti', tolto: 'Tolti' };
+const sta = p => p.stato === 'nascosto' ? 'venduto' : p.stato; // venduto, ma non si vede sul sito
 function elenco() {
   aperto = null; $('mio').hidden = false;
   const lista = el('div', { className: 'lista' });
   const riempi = () => {
     const piano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), w = piano(cerca).split(/\s+/).filter(Boolean);
-    const l = D.P.filter(p => p.stato === filtro && w.every(x => piano(`${p.titolo} ${p.testo} ${p.categoria}`).includes(x)));
-    lista.replaceChildren(...l.map(p => el('button', { type: 'button', className: 'riga', onclick: () => scheda(p) }, el('img', { src: p.foto[0], alt: '', loading: 'lazy' }), el('span', {}, el('b', { textContent: p.titolo }), el('small', { textContent: p.categoria + (p.alto ? ' · in primo piano' : '') })), el('i', { textContent: 'Modifica' }))));
+    const l = D.P.filter(p => sta(p) === filtro && w.every(x => piano(`${p.titolo} ${p.testo} ${p.categoria}`).includes(x)));
+    lista.replaceChildren(...l.map(p => el('button', { type: 'button', className: 'riga', onclick: () => scheda(p) }, el('img', { src: p.foto[0], alt: '', loading: 'lazy' }), el('span', {}, el('b', { textContent: p.titolo }), el('small', { textContent: p.categoria + (p.alto ? ' · in primo piano' : p.stato === 'nascosto' ? ' · nascosto dal sito' : '') })), el('i', { textContent: 'Modifica' }))));
     if (!l.length) lista.append(el('p', { className: 'vuoto', textContent: cerca ? 'Non ho trovato niente con queste parole.' : filtro === 'online' ? 'Non c’è ancora nessun lavoro sul sito.' : filtro === 'venduto' ? 'Quando segni un lavoro come venduto lo trovi qui.' : 'I lavori che togli dal sito restano qui, e puoi rimetterli.' }));
   };
-  const gruppi = el('div', { className: 'gruppi', role: 'group', ariaLabel: 'Quali lavori' }, ...Object.entries(STATI).map(([k, n]) => { const x = b(`${n} (${D.P.filter(p => p.stato === k).length})`, () => { filtro = k; elenco(); }, ''); x.setAttribute('aria-pressed', k === filtro); return x; }));
+  const gruppi = el('div', { className: 'gruppi', role: 'group', ariaLabel: 'Quali lavori' }, ...Object.entries(STATI).map(([k, n]) => { const x = b(`${n} (${D.P.filter(p => sta(p) === k).length})`, () => { filtro = k; elenco(); }, ''); x.setAttribute('aria-pressed', k === filtro); return x; }));
   mostra(el('div', { className: 'testa' }, el('h1', { textContent: `Ciao ${D.io.nome}` }), el('a', { href: '/', target: '_blank', rel: 'noopener', textContent: 'Guarda il sito' })),
     b('+ Aggiungi un lavoro', () => scheda(null), 'b grande'),
     el('h2', { textContent: 'I tuoi lavori' }), gruppi,
@@ -125,8 +127,9 @@ function scheda(p, storia = true) {
   });
   const azioni = p ? el('section', { className: 'azioni' }, el('h2', { textContent: 'Cos’altro vuoi fare?' }), el('div', { className: 'due' }, ...(p.stato === 'online'
     ? [['Segna come venduto', 'venduto', 'è segnato come venduto'], ['Togli dal sito', 'tolto', 'non è più sul sito']]
-    : p.stato === 'venduto' ? [['È di nuovo disponibile', 'online', 'è di nuovo disponibile'], ['Togli dal sito', 'tolto', 'non è più sul sito']]
-      : [['Rimetti sul sito', 'online', 'è di nuovo sul sito']]).map(([t, st, detto]) => { const x = b(t, () => cambia(x, st, detto), 'b o'); return x; }),
+    : p.stato === 'venduto' ? [['Nascondi dal sito', 'nascosto', 'resta tra i venduti, ma non si vede più'], ['È di nuovo disponibile', 'online', 'è di nuovo disponibile'], ['Togli dal sito', 'tolto', 'non è più sul sito']]
+      : p.stato === 'nascosto' ? [['Mostra tra i venduti', 'venduto', 'si vede di nuovo, con il timbro'], ['È di nuovo disponibile', 'online', 'è di nuovo disponibile'], ['Togli dal sito', 'tolto', 'è tra i tolti']]
+        : [['Rimetti sul sito', 'online', 'è di nuovo sul sito']]).map(([t, st, detto]) => { const x = b(t, () => cambia(x, st, detto), 'b o'); return x; }),
     ...(p.stato === 'online' && !p.alto ? [(() => { const x = b('Metti in primo piano', () => lavora(x, 'Un momento…', async () => { await api('alto', { id: p.id }); await ricarica(); chiudi(); avviso(`“${p.titolo}” è tra le foto in alto.`); }), 'b o'); return x; })()] : []))) : null;
   mostra(b('‹ Torna ai lavori', () => history.back(), 'l indietro'), el('h1', { textContent: p ? 'Modifica il lavoro' : 'Un lavoro nuovo' }),
     el('form', { onsubmit: ev => { ev.preventDefault(); anteprima(s); } }, el('h2', { textContent: 'Foto' }), foto, scegli, nome, testo, aiuta, proposta,

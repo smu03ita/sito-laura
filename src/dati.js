@@ -1,6 +1,8 @@
 // Database (D1) e foto (KV).
 const DI_PARTENZA = ['Borse', 'Scaldacollo e scialli', 'Ghirlande', 'Coperte', 'Casa', 'Ricami', 'Bambini', 'Natale', 'Altro'];
 
+// stato di un lavoro: online, venduto (si vede con il timbro), nascosto (venduto, ma non si vede sul sito), tolto
+export const STATI = ['online', 'venduto', 'nascosto', 'tolto'];
 const TABELLE = [
   `CREATE TABLE IF NOT EXISTS prodotti(id INTEGER PRIMARY KEY AUTOINCREMENT, titolo TEXT NOT NULL, testo TEXT NOT NULL, originale TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL, foto TEXT NOT NULL, amb INTEGER NOT NULL DEFAULT 0, stato TEXT NOT NULL DEFAULT 'online', creato INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS bozze(id INTEGER PRIMARY KEY AUTOINCREMENT, chat TEXT NOT NULL, stato TEXT NOT NULL DEFAULT 'raccolta', titolo TEXT NOT NULL DEFAULT '', testo TEXT NOT NULL DEFAULT '', originale TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT '', amb INTEGER NOT NULL DEFAULT 0, prodotto INTEGER, giro TEXT NOT NULL DEFAULT '', agg INTEGER NOT NULL)`,
